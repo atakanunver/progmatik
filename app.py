@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -18,6 +18,9 @@ KOK = Path(__file__).resolve().parent
 app = FastAPI(title="Progmatik", docs_url=None, redoc_url=None, openapi_url=None)
 app.state.uretim = Uretim()
 app.mount("/static", StaticFiles(directory=KOK / "static"), name="static")
+# React arayüzü (frontend/, `npm run build` -> frontend/dist); geçiş sürecinde diğer sayfalar Jinja
+ARAYUZ = KOK / "frontend" / "dist"
+app.mount("/app", StaticFiles(directory=ARAYUZ, check_dir=False), name="app")
 sablon = Jinja2Templates(directory=KOK / "templates")
 sablon.env.globals.update(GUN_ANAHTAR=db.GUN_ANAHTAR, GUN_ADI=db.GUN_ADI)
 
@@ -92,12 +95,28 @@ def _toplamlar(veri):
     return sinif, ogretmen
 
 
-@app.get("/", response_class=HTMLResponse)
-def ozet(request: Request):
+@app.get("/")
+def ozet():
+    sayfa = ARAYUZ / "index.html"
+    if not sayfa.exists():
+        return HTMLResponse("Arayüz derlenmemiş: cd frontend && npm ci && npm run build", status_code=503)
+    return FileResponse(sayfa)
+
+
+@app.get("/api/ozet")
+def api_ozet():
     conn = db.baglan()
     veri = db.veri(conn)
-    return goster(request, "ozet.html", sayfa="ozet", veri=veri, kontrol=kontrol(veri),
-                  yayinda=db.yayindaki(conn), cozum_sayisi=len(db.cozumler(conn)))
+    k = kontrol(veri)
+    y = db.yayindaki(conn)
+    return {
+        "gun": veri["gun"], "saat": veri["saat"],
+        "ders_sayisi": len(veri["dersler"]), "sinif_sayisi": len(veri["siniflar"]),
+        "ogretmen_sayisi": len(veri["ogretmenler"]), "atama_sayisi": len(veri["atamalar"]),
+        "hata_sayisi": len(k["hatalar"]), "uyari_sayisi": len(k["uyarilar"]),
+        "cozum_sayisi": len(db.cozumler(conn)),
+        "yayinda": {"id": y["id"], "ad": y["ad"], "zaman": y["zaman"]} if y else None,
+    }
 
 
 # ---- genel ayarlar ----

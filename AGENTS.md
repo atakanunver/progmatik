@@ -9,6 +9,9 @@ systemd servisi. Farabi ana deposunda `.gitignore`'da.
 - Veri `veri/progmatik.db` (gitignore'lu). Okul verisine YAZMAZ; `okul_ana` yalnız `ice_aktar.py`'de salt-okunur okunur.
 - Test: `venv/bin/python -m pytest tests -q`. Lint: `../.venv-tools/bin/ruff check . --exclude venv`.
 - Kurulum: `uv venv venv --python 3.14` + `VIRTUAL_ENV=$PWD/venv uv pip install --native-tls -r requirements.txt -r requirements-dev.txt`.
+- Arayüz (geçiş sürüyor): `frontend/` React 19 + TypeScript + Tailwind 4 + Framer Motion (Vite). Derleme sunucuda:
+  `cd frontend && npm ci && npm run build` → `frontend/dist` (gitignore'lu), FastAPI `/app` altından sunar; `/` = React Özet,
+  veri `GET /api/*`. Diğer sayfalar henüz Jinja (`templates/`). Arayüz değişince build + `sudo systemctl restart progmatik`.
 
 ## Modüller
 | Dosya | Görev |
@@ -28,5 +31,6 @@ systemd servisi. Farabi ana deposunda `.gitignore`'da.
   Farabi'ye kopyalama şimdilik elle; kalıcı bağ ileride `okul_ana.ders_programi`'ye (öğretmen dahil) yazmak.
 - Atama anahtarı (sınıf, ders, öğretmen): aynı ders iki öğretmene bölünebilir (11-B/12-B TDE 5+5).
 - Kart 1-3 saat; çift dersin öğle arasını (5-6) aşması serbest (aSc programında 26 örnek var).
-- Arayüz düz Jinja + `static/` CSS/JS; CDN ve yeni kütüphane yok. Öğretmen adı/program verisi public depolara girmez.
+- CDN yok (okul ağı SSL denetimi): her şey derlenip yerelden sunulur; yeni npm paketi onay ister. Öğretmen adı/program
+  verisi public depolara girmez.
 - Kapsam dışı (henüz): derslik/lab, birleştirilmiş sınıf/grup, çözüm üzerinde sürükle-bırak/kilit, aSc XML içe aktarma, Excel.

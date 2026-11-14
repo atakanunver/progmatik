@@ -39,8 +39,22 @@ def test_girissiz_yonlendirilir(ortam):
 
 
 def test_sayfalar_acilir(istemci):
-    for yol in ("/", "/genel", "/dersler", "/siniflar", "/ogretmenler", "/atamalar", "/uret", "/cikti"):
+    for yol in ("/genel", "/dersler", "/siniflar", "/ogretmenler", "/atamalar", "/uret", "/cikti"):
         assert istemci.get(yol).status_code == 200, yol
+
+
+def test_ozet_arayuzu_ve_api(istemci, tmp_path, monkeypatch):
+    monkeypatch.setattr(uygulama, "ARAYUZ", tmp_path / "yok")
+    assert "npm run build" in istemci.get("/").text
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "index.html").write_text("<div id=kok></div>")
+    monkeypatch.setattr(uygulama, "ARAYUZ", tmp_path / "dist")
+    assert istemci.get("/").text == "<div id=kok></div>"
+
+    yaz(db.baglan(), donustur(okul(), ogretmen_json()))
+    o = istemci.get("/api/ozet").json()
+    assert (o["sinif_sayisi"], o["ogretmen_sayisi"], o["hata_sayisi"]) == (2, 3, 0)
+    assert o["cozum_sayisi"] == 1 and o["yayinda"] is None
 
 
 def test_kayit_akisi_ve_hata_mesaji(istemci):
