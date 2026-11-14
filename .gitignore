@@ -9,3 +9,4 @@ config/gizli.json
 .taste-skill/
 frontend/node_modules/
 frontend/dist/
+frontend/*.tsbuildinfo
