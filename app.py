@@ -192,7 +192,7 @@ async def genel_kaydet(request: Request):
             if satir.strip():
                 bas, bit = [p.strip() for p in satir.split("-")]
                 zil.append([bas, bit])
-        db.ayar_yaz(db.baglan(), int(f.get("gun_sayisi", 0)), int(f.get("saat_sayisi", 0)), zil)
+        db.ayar_yaz(db.baglan(), [int(f.get("saat_sayisi", 0))] * int(f.get("gun_sayisi", 0)), zil)
     except ValueError as e:
         return git("/genel", h=str(e) if isinstance(e, db.VeriHatasi) else "Ders saatleri 08:10-08:50 biçiminde olmalı")
     return git("/genel", m="Kaydedildi")

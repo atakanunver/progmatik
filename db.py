@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -11,16 +12,24 @@ DB_YOLU = Path(os.environ.get("PROGMATIK_DB", KOK / "veri" / "progmatik.db"))
 GUN_ANAHTAR = ["pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi", "pazar"]
 GUN_ADI = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 AZAMI_PARCA = 3  # bir kart en çok 3 ardışık saat
+AZAMI_SAAT = 14  # bir günde en çok ders
 
 SEMA = """
 CREATE TABLE IF NOT EXISTS ayar (
     anahtar TEXT PRIMARY KEY,
     deger   TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS derslik (
+    id       INTEGER PRIMARY KEY,
+    ad       TEXT NOT NULL UNIQUE,
+    kisa_ad  TEXT NOT NULL DEFAULT '',
+    kapasite INTEGER NOT NULL DEFAULT 1 CHECK (kapasite >= 1)
+);
 CREATE TABLE IF NOT EXISTS ders (
-    id      INTEGER PRIMARY KEY,
-    ad      TEXT NOT NULL UNIQUE,
-    kisa_ad TEXT NOT NULL DEFAULT ''
+    id         INTEGER PRIMARY KEY,
+    ad         TEXT NOT NULL UNIQUE,
+    kisa_ad    TEXT NOT NULL DEFAULT '',
+    derslik_id INTEGER REFERENCES derslik(id)
 );
 CREATE TABLE IF NOT EXISTS sinif (
     id     INTEGER PRIMARY KEY,
@@ -38,8 +47,9 @@ CREATE TABLE IF NOT EXISTS atama (
     id          INTEGER PRIMARY KEY,
     sinif_id    INTEGER NOT NULL REFERENCES sinif(id),
     ders_id     INTEGER NOT NULL REFERENCES ders(id),
-    ogretmen_id INTEGER NOT NULL REFERENCES ogretmen(id),
+    ogretmen_id INTEGER REFERENCES ogretmen(id),
     dagilim     TEXT NOT NULL,
+    derslik_id  INTEGER REFERENCES derslik(id),
     UNIQUE (sinif_id, ders_id, ogretmen_id)
 );
 CREATE TABLE IF NOT EXISTS zaman_tablosu (
@@ -67,10 +77,11 @@ VARSAYILAN_AYAR = {"gun_sayisi": "5", "saat_sayisi": "8", "zil": "[]"}
 
 # Genel CRUD'a açık tablolar ve düzenlenebilir kolonları
 ALANLAR = {
-    "ders": ("ad", "kisa_ad"),
+    "derslik": ("ad", "kisa_ad", "kapasite"),
+    "ders": ("ad", "kisa_ad", "derslik_id"),
     "sinif": ("ad", "seviye"),
     "ogretmen": ("ad", "kisa_ad", "max_gunluk_bos", "max_haftalik_bos"),
-    "atama": ("sinif_id", "ders_id", "ogretmen_id", "dagilim"),
+    "atama": ("sinif_id", "ders_id", "ogretmen_id", "dagilim", "derslik_id"),
 }
 
 
@@ -83,12 +94,46 @@ def baglan(yol: Path | None = None) -> sqlite3.Connection:
     yol.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(yol, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    _goc(conn, yol)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SEMA)
     for k, v in VARSAYILAN_AYAR.items():
         conn.execute("INSERT OR IGNORE INTO ayar(anahtar, deger) VALUES (?, ?)", (k, v))
     conn.commit()
     return conn
+
+
+def _kolonlar(conn, tablo: str) -> set[str]:
+    return {r[1] for r in conn.execute(f"PRAGMA table_info({tablo})")}
+
+
+def _goc(conn, yol: Path) -> None:
+    """v3 öncesi DB: atama.ogretmen_id NOT NULL ve derslik kolonları yok. Önce yedek, sonra tabloyu yeniden kur."""
+    if "id" not in _kolonlar(conn, "atama") or "derslik_id" in _kolonlar(conn, "atama"):
+        return
+    yedek = yol.parent / "yedek" / f"progmatik-{time.strftime('%Y%m%d-%H%M%S')}.db"
+    yedek.parent.mkdir(exist_ok=True)
+    hedef = sqlite3.connect(yedek)
+    conn.backup(hedef)
+    hedef.close()
+    conn.executescript("""
+        PRAGMA foreign_keys = OFF;
+        BEGIN;
+        CREATE TABLE IF NOT EXISTS derslik (
+            id INTEGER PRIMARY KEY, ad TEXT NOT NULL UNIQUE, kisa_ad TEXT NOT NULL DEFAULT '',
+            kapasite INTEGER NOT NULL DEFAULT 1 CHECK (kapasite >= 1));
+        ALTER TABLE ders ADD COLUMN derslik_id INTEGER REFERENCES derslik(id);
+        CREATE TABLE atama_yeni (
+            id INTEGER PRIMARY KEY, sinif_id INTEGER NOT NULL REFERENCES sinif(id),
+            ders_id INTEGER NOT NULL REFERENCES ders(id), ogretmen_id INTEGER REFERENCES ogretmen(id),
+            dagilim TEXT NOT NULL, derslik_id INTEGER REFERENCES derslik(id),
+            UNIQUE (sinif_id, ders_id, ogretmen_id));
+        INSERT INTO atama_yeni (id, sinif_id, ders_id, ogretmen_id, dagilim)
+            SELECT id, sinif_id, ders_id, ogretmen_id, dagilim FROM atama;
+        DROP TABLE atama;
+        ALTER TABLE atama_yeni RENAME TO atama;
+        COMMIT;
+    """)
 
 
 def dagilim_coz(metin: str) -> list[int]:
@@ -104,17 +149,21 @@ def dagilim_coz(metin: str) -> list[int]:
 
 def ayarlar(conn) -> dict:
     a = {r["anahtar"]: r["deger"] for r in conn.execute("SELECT anahtar, deger FROM ayar")}
-    return {"gun_sayisi": int(a["gun_sayisi"]), "saat_sayisi": int(a["saat_sayisi"]),
-            "zil": json.loads(a["zil"])}
+    gun, saat = int(a["gun_sayisi"]), int(a["saat_sayisi"])
+    # gunluk_saat v3'te geldi; eski DB'de her gün saat_sayisi kadar
+    gunluk = json.loads(a["gunluk_saat"]) if "gunluk_saat" in a else [saat] * gun
+    return {"gun_sayisi": gun, "saat_sayisi": saat, "gunluk_saat": gunluk, "zil": json.loads(a["zil"])}
 
 
-def ayar_yaz(conn, gun_sayisi: int, saat_sayisi: int, zil: list) -> None:
-    if not 1 <= gun_sayisi <= 7 or not 1 <= saat_sayisi <= 14:
-        raise VeriHatasi("Gün sayısı 1-7, saat sayısı 1-14 olmalı")
+def ayar_yaz(conn, gunluk_saat: list[int], zil: list) -> None:
+    """gunluk_saat: gün başına ders sayısı, ör. [8, 8, 8, 8, 7]; gün sayısı listenin uzunluğudur."""
+    if not 1 <= len(gunluk_saat) <= 7 or not all(1 <= int(s) <= AZAMI_SAAT for s in gunluk_saat):
+        raise VeriHatasi(f"Gün sayısı 1-7, her günün ders sayısı 1-{AZAMI_SAAT} olmalı")
+    gunluk_saat = [int(s) for s in gunluk_saat]
     with conn:
-        for k, v in (("gun_sayisi", str(gun_sayisi)), ("saat_sayisi", str(saat_sayisi)),
-                     ("zil", json.dumps(zil, ensure_ascii=False))):
-            conn.execute("UPDATE ayar SET deger = ? WHERE anahtar = ?", (v, k))
+        for k, v in (("gun_sayisi", str(len(gunluk_saat))), ("saat_sayisi", str(max(gunluk_saat))),
+                     ("gunluk_saat", json.dumps(gunluk_saat)), ("zil", json.dumps(zil, ensure_ascii=False))):
+            conn.execute("INSERT OR REPLACE INTO ayar(anahtar, deger) VALUES (?, ?)", (k, v))
 
 
 def _temizle(tablo: str, alan: dict) -> dict:
@@ -127,6 +176,13 @@ def _temizle(tablo: str, alan: dict) -> dict:
         temiz["ad"] = temiz["ad"].strip()
     if tablo == "atama" and "dagilim" in temiz:
         temiz["dagilim"] = "+".join(map(str, dagilim_coz(temiz["dagilim"])))
+    if tablo == "derslik" and "kapasite" in temiz:
+        try:
+            temiz["kapasite"] = int(temiz["kapasite"] or 1)
+        except ValueError:
+            raise VeriHatasi("Kapasite bir sayı olmalı") from None
+        if temiz["kapasite"] < 1:
+            raise VeriHatasi("Kapasite en az 1 olmalı")
     return temiz
 
 
@@ -161,7 +217,7 @@ def sil(conn, tablo: str, id_: int) -> None:
         with conn:
             conn.execute(f"DELETE FROM {tablo} WHERE id = ?", (id_,))
     except sqlite3.IntegrityError:
-        raise VeriHatasi("Bu kayda bağlı ders ataması var; önce atamaları silin") from None
+        raise VeriHatasi("Bu kayda bağlı ders ataması ya da ders var; önce onları değiştirin") from None
 
 
 def _butunluk_mesaji(e: sqlite3.IntegrityError) -> str:
@@ -171,7 +227,9 @@ def _butunluk_mesaji(e: sqlite3.IntegrityError) -> str:
     if "UNIQUE" in m:
         return "Bu ad zaten kayıtlı"
     if "FOREIGN KEY" in m:
-        return "Seçilen sınıf, ders ya da öğretmen bulunamadı"
+        return "Seçilen sınıf, ders, öğretmen ya da derslik bulunamadı"
+    if "CHECK" in m:
+        return "Kapasite en az 1 olmalı"
     return "Kayıt kaydedilemedi"
 
 
@@ -202,8 +260,10 @@ def veri(conn) -> dict:
     return {
         "gun": a["gun_sayisi"],
         "saat": a["saat_sayisi"],
+        "gunluk": a["gunluk_saat"],
         "siniflar": liste(conn, "sinif"),
         "dersler": liste(conn, "ders"),
+        "derslikler": liste(conn, "derslik"),
         "ogretmenler": liste(conn, "ogretmen"),
         "atamalar": liste(conn, "atama"),
         "zaman": [dict(r) for r in conn.execute("SELECT * FROM zaman_tablosu")],
@@ -256,10 +316,10 @@ def cozum_sil(conn, id_: int) -> None:
 
 def bos_mu(conn) -> bool:
     return not any(conn.execute(f"SELECT 1 FROM {t} LIMIT 1").fetchone()
-                   for t in ("ders", "sinif", "ogretmen", "atama", "cozum"))
+                   for t in ("ders", "derslik", "sinif", "ogretmen", "atama", "cozum"))
 
 
 def sifirla(conn) -> None:
     with conn:
-        for t in ("cozum", "zaman_tablosu", "atama", "ogretmen", "sinif", "ders"):
+        for t in ("cozum", "zaman_tablosu", "atama", "ogretmen", "sinif", "ders", "derslik"):
             conn.execute(f"DELETE FROM {t}")

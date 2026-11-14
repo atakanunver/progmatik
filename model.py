@@ -32,6 +32,10 @@ class Cozucu:
     def _kur(self):
         v = self.veri
         G, S = v["gun"], v["saat"]
+        gunluk = v.get("gunluk") or [S] * G  # gün başına ders sayısı; sonrası kapalı
+        if any(a["ogretmen_id"] is None for a in v["atamalar"]):
+            raise ValueError("Öğretmeni atanmamış ders var; önce kontrol çalıştırılmalı")
+        kapasite = {d["id"]: d["kapasite"] for d in v.get("derslikler", [])}
         m = self.m = cp_model.CpModel()
         hayir = {(z["ogretmen_id"], z["gun"] - 1, z["saat"] - 1)
                  for z in v["zaman"] if z["durum"] == "hayir"}
@@ -41,22 +45,26 @@ class Cozucu:
         self.kartlar = []  # (atama, uzunluk, {(g, b): var})
         sinif_kapsa = defaultdict(list)
         ogretmen_kapsa = defaultdict(list)
+        derslik_kapsa = defaultdict(list)
         for a in v["atamalar"]:
             oid = a["ogretmen_id"]
+            did = a.get("derslik_id")
             parcalar = sorted(dagilim_coz(a["dagilim"]), reverse=True)
-            gunluk = defaultdict(list)
+            gun_kartlari = defaultdict(list)
             onceki = None
             for k, L in enumerate(parcalar):
                 x = {}
                 for g in range(G):
-                    for b in range(S - L + 1):
+                    for b in range(gunluk[g] - L + 1):
                         if any((oid, g, b + i) in hayir for i in range(L)):
                             continue
                         x[g, b] = m.new_bool_var(f"x{a['id']}_{k}_{g}_{b}")
-                        gunluk[g].append(x[g, b])
+                        gun_kartlari[g].append(x[g, b])
                         for i in range(L):
                             sinif_kapsa[a["sinif_id"], g, b + i].append(x[g, b])
                             ogretmen_kapsa[oid, g, b + i].append(x[g, b])
+                            if did is not None:
+                                derslik_kapsa[did, g, b + i].append(x[g, b])
                 if self.kismi:
                     m.add_at_most_one(x.values())
                 else:
@@ -68,8 +76,13 @@ class Cozucu:
                 self.kartlar.append((a, L, x))
             # İdeal dağılım: kartlar günlere yayılır.
             gun_basi = math.ceil(len(parcalar) / G)
-            for l in gunluk.values():
+            for l in gun_kartlari.values():
                 m.add(sum(l) <= gun_basi)
+
+        # Ortak derslik: aynı saatte kapasitesinden fazla ders olmaz.
+        for (did, _, _), l in derslik_kapsa.items():
+            if len(l) > kapasite[did]:
+                m.add(sum(l) <= kapasite[did])
 
         # Sınıf: aynı saatte en çok bir ders, gün 1. saatten başlar, arada boşluk yok.
         for sinif in v["siniflar"]:

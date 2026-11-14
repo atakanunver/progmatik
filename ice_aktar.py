@@ -97,7 +97,7 @@ def donustur(okul: dict, ogretmen_json: dict) -> dict:
 
 def yaz(conn, d: dict) -> int:
     """Dönüştürülmüş veriyi boş DB'ye yazar; aSc çözümünün id'sini döndürür."""
-    db.ayar_yaz(conn, d["gun"], d["saat"], d["zil"])
+    db.ayar_yaz(conn, [d["saat"]] * d["gun"], d["zil"])
     sid = {s["ad"]: db.ekle(conn, "sinif", ad=s["ad"], seviye=int(s["seviye"])) for s in d["siniflar"]}
     did = {ad: db.ekle(conn, "ders", ad=ad, kisa_ad=kisalt(ad)) for ad in d["dersler"]}
     oid = {ad: db.ekle(conn, "ogretmen", ad=ad, kisa_ad=d["kisa_ad"].get(ad, "")) for ad in d["ogretmenler"]}

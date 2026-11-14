@@ -9,7 +9,7 @@ def conn(tmp_path):
 
 
 def test_varsayilan_ayar(conn):
-    assert db.ayarlar(conn) == {"gun_sayisi": 5, "saat_sayisi": 8, "zil": []}
+    assert db.ayarlar(conn) == {"gun_sayisi": 5, "saat_sayisi": 8, "gunluk_saat": [8] * 5, "zil": []}
     assert db.bos_mu(conn)
 
 

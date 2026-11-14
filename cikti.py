@@ -21,14 +21,20 @@ def sonuc_uret(veri: dict, yerlesim: list) -> dict:
     sinif = {s["id"]: s["ad"] for s in veri["siniflar"]}
     ders = {d["id"]: d for d in veri["dersler"]}
     ogretmen = {o["id"]: o for o in veri["ogretmenler"]}
+    derslik = {d["id"]: d["ad"] for d in veri.get("derslikler", [])}
     siniflar = {ad: {} for ad in sorted(sinif.values(), key=_sinif_sirasi)}
     for aid, g, s in sorted(yerlesim, key=lambda t: (t[1], t[2])):
         a = atama[aid]
         gun = siniflar[sinif[a["sinif_id"]]].setdefault(GUN_ANAHTAR[g - 1], {})
-        gun[str(s)] = {"ders": ders[a["ders_id"]]["ad"], "ogretmen": ogretmen[a["ogretmen_id"]]["ad"]}
+        hucre = {"ders": ders[a["ders_id"]]["ad"],
+                 "ogretmen": ogretmen[a["ogretmen_id"]]["ad"] if a["ogretmen_id"] is not None else ""}
+        if a.get("derslik_id") is not None:
+            hucre["derslik"] = derslik[a["derslik_id"]]
+        gun[str(s)] = hucre
     return {
         "gun": veri["gun"],
         "saat": veri["saat"],
+        "gunluk": veri.get("gunluk") or [veri["saat"]] * veri["gun"],
         "siniflar": siniflar,
         "ders_kisa": {d["ad"]: d["kisa_ad"] for d in ders.values()},
         "ogretmen_kisa": {o["ad"]: o["kisa_ad"] for o in ogretmen.values()},
