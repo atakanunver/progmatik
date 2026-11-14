@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_cizelge.html" import cizelge %}
+{% block baslik %}Çözüm #{{ c.id }}{% endblock %}
+{% block icerik %}
+<h2>#{{ c.id }} {{ c.ad }} {% if c.yayinda %}<span class="etiket yapildi">yayında</span>{% endif %}</h2>
+<div class="say">
+  <div><b>{{ c.durum }}</b><span>durum</span></div>
+  <div><b>{{ c.ozet.bos_toplam }}</b><span>öğretmen boş saati</span></div>
+  <div><b>{{ c.ozet.kacin }}</b><span>? saatine düşen ders</span></div>
+  <div><b>{{ c.ozet.sinir_asimi }}</b><span>boş saat sınırı aşımı</span></div>
+  <div><b class="{{ 'sayi-kotu' if c.ozet.ihlal }}">{{ c.ozet.ihlal }}</b><span>kesin kısıt ihlali</span></div>
+</div>
+{% for i in c.ozet.ihlaller %}<div class="hata">{{ i }}</div>{% endfor %}
+<div class="eylem">
+  <a class="btn {{ '' if gorunum == 'sinif' else 'ikincil' }}" href="?gorunum=sinif">Sınıflar</a>
+  <a class="btn {{ '' if gorunum == 'ogretmen' else 'ikincil' }}" href="?gorunum=ogretmen">Öğretmenler</a>
+  <a class="btn ikincil" href="/yazdir/{{ gorunum }}?cozum={{ c.id }}">Yazdır</a>
+  {% if not c.yayinda and not c.ozet.ihlal %}<form method="post" action="/cozum/{{ c.id }}/yayinla" onsubmit="return confirm('Bu çözüm yayınlansın mı? cikti/ dosyaları güncellenir.')"><button>Yayınla</button></form>{% endif %}
+</div>
+<div class="cizelgeler" style="margin-top:16px">
+{% for baslik, gunler in tablolar.items() %}<div class="kart" style="margin:0">{{ cizelge(baslik, gunler, c.sonuc, gorunum) }}</div>{% endfor %}
+</div>
+{% endblock %}

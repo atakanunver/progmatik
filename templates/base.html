@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block baslik %}Progmatik{% endblock %} · Progmatik</title>
+<link rel="stylesheet" href="/static/stil.css"></head><body>
+<header class="ust"><div class="kap">
+<h1>Progmatik<small>Ders programı planlayıcı</small></h1>
+<a class="cikis" href="/cikis">Çıkış</a>
+<nav>
+{% for ad, yol, anahtar in [("Özet","/","ozet"),("Genel","/genel","genel"),("Dersler","/dersler","dersler"),("Sınıflar","/siniflar","siniflar"),("Öğretmenler","/ogretmenler","ogretmenler"),("Ders atamaları","/atamalar","atamalar"),("Üret","/uret","uret"),("Çıktı","/cikti","cikti")] %}
+<a href="{{ yol }}" class="{{ 'aktif' if sayfa == anahtar }}">{{ ad }}</a>
+{% endfor %}
+</nav></div></header>
+<main class="kap">
+{% if mesaj %}<div class="ok">{{ mesaj }}</div>{% endif %}
+{% if hata %}<div class="hata">{{ hata }}</div>{% endif %}
+{% block icerik %}{% endblock %}</main>
+<script src="/static/uygulama.js"></script>
+</body></html>

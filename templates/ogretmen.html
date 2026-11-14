@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block baslik %}{{ o.ad }}{% endblock %}
+{% block icerik %}
+<h2>{{ o.ad }} <small class="soluk">haftalık {{ toplam }} saat</small></h2>
+<form class="kart" method="post" action="/kayit/ogretmen/{{ o.id }}/guncelle">
+  <input type="hidden" name="geri" value="/ogretmen/{{ o.id }}">
+  <div class="satir">
+    <label>Ad <input name="ad" value="{{ o.ad }}" required></label>
+    <label>Kısa ad <input name="kisa_ad" value="{{ o.kisa_ad }}"></label>
+    <label>Günlük boş saat sınırı <input type="number" min="0" name="max_gunluk_bos" value="{{ o.max_gunluk_bos if o.max_gunluk_bos is not none }}"></label>
+    <label>Haftalık boş saat sınırı <input type="number" min="0" name="max_haftalik_bos" value="{{ o.max_haftalik_bos if o.max_haftalik_bos is not none }}"></label>
+    <button>Kaydet</button>
+  </div>
+  <p class="ipucu">Boş saat: öğretmenin aynı gün iki dersi arasında kalan saat. Sınır aşılırsa çözücü ceza puanı verir; boş bırakılırsa sınır yok (yine de en aza indirilir).</p>
+</form>
+
+<h2>Zaman tablosu</h2>
+<p class="ipucu">Hücreye tıklayınca değişir: ✓ ders olabilir · ? kaçın (mümkünse konmaz) · ✗ asla. Gün ya da saat başlığına tıklamak tüm satırı/sütunu değiştirir.</p>
+<form class="kart zt" method="post" action="/ogretmen/{{ o.id }}/zaman">
+<table class="cizelge">
+  <tr><th></th>{% for s in range(1, ayar.saat_sayisi + 1) %}<th><button type="button" data-sutun="{{ s }}">{{ s }}</button>{% if ayar.zil[s - 1] %}<small>{{ ayar.zil[s - 1][0] }}</small>{% endif %}</th>{% endfor %}</tr>
+  {% for g in range(1, ayar.gun_sayisi + 1) %}
+  <tr><th><button type="button" data-satir="{{ g }}">{{ GUN_ADI[g - 1] }}</button></th>
+    {% for s in range(1, ayar.saat_sayisi + 1) %}{% set d = zaman.get((g, s), "evet") %}
+    <td><input type="hidden" name="h_{{ g }}_{{ s }}" value="{{ d }}">
+      <button type="button" class="hucre {{ d }}" data-g="{{ g }}" data-s="{{ s }}" aria-label="{{ GUN_ADI[g - 1] }} {{ s }}. saat">{{ {"evet": "✓", "kacin": "?", "hayir": "✗"}[d] }}</button></td>
+    {% endfor %}</tr>
+  {% endfor %}
+</table>
+<div class="eylem"><button>Zaman tablosunu kaydet</button></div>
+</form>
+{% endblock %}

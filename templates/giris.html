@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giriş · Progmatik</title><link rel="stylesheet" href="/static/stil.css"></head><body>
+<form class="kart giris" method="post" action="/giris">
+<h1 style="margin-top:0">Progmatik</h1>
+<p class="soluk">Yönetici şifresini girin.</p>
+{% if hata %}<div class="hata">{{ hata }}</div>{% endif %}
+<p><input type="password" name="sifre" autofocus required autocomplete="current-password" style="width:100%" aria-label="Şifre"></p>
+<button>Giriş</button></form></body></html>

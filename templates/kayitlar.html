@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block baslik %}{{ baslik }}{% endblock %}
+{% block icerik %}
+{% set geri = "/" ~ sayfa %}
+{% set alanlar = {"ders": [("ad","Ad"),("kisa_ad","Kısa ad")],
+                  "sinif": [("ad","Ad"),("seviye","Seviye")],
+                  "ogretmen": [("ad","Ad"),("kisa_ad","Kısa ad"),("max_gunluk_bos","Günlük boş saat sınırı"),("max_haftalik_bos","Haftalık boş saat sınırı")]}[tablo] %}
+<h2>{{ baslik }} <small class="soluk">({{ satirlar|length }})</small></h2>
+{% if tablo == "ogretmen" %}<p class="ipucu">Boş saat sınırı boşsa sınır yok. Zaman tablosu (✓ / ? / ✗) için öğretmenin adına tıklayın.</p>{% endif %}
+{% for r in satirlar %}<form id="f{{ r.id }}" method="post" action="/kayit/{{ tablo }}/{{ r.id }}/guncelle"><input type="hidden" name="geri" value="{{ geri }}"></form>{% endfor %}
+<form id="fyeni" method="post" action="/kayit/{{ tablo }}/ekle"><input type="hidden" name="geri" value="{{ geri }}"></form>
+<div class="kart tablo"><table>
+<tr>{% for k, b in alanlar %}<th>{{ b }}</th>{% endfor %}{% if tablo != "ders" %}<th>Haftalık saat</th>{% endif %}<th></th></tr>
+{% for r in satirlar %}
+<tr>
+  {% for k, b in alanlar %}
+  <td>{% if k == "ad" and tablo == "ogretmen" %}<a href="/ogretmen/{{ r.id }}">{{ r.ad }}</a>{% else %}
+    <input form="f{{ r.id }}" name="{{ k }}" value="{{ r[k] if r[k] is not none }}" {% if k != 'ad' and k != 'kisa_ad' %}type="number" min="0"{% endif %} aria-label="{{ b }}">{% endif %}</td>
+  {% endfor %}
+  {% if tablo != "ders" %}{% set t = toplam.get(r.id, 0) %}
+  <td class="{{ 'sayi-iyi' if tablo == 'sinif' and t == izgara else ('sayi-kotu' if tablo == 'sinif' and t > izgara) }}">{{ t }}{% if tablo == "sinif" %}/{{ izgara }}{% endif %}</td>{% endif %}
+  <td class="satir">
+    <button form="f{{ r.id }}" class="kucuk">Kaydet</button>
+    <form method="post" action="/kayit/{{ tablo }}/{{ r.id }}/sil" onsubmit="return confirm('Silinsin mi?')">
+      <input type="hidden" name="geri" value="{{ geri }}"><button class="kucuk ikincil">Sil</button></form>
+  </td>
+</tr>
+{% endfor %}
+<tr>
+  {% for k, b in alanlar %}<td><input form="fyeni" name="{{ k }}" {% if k == 'ad' %}required{% elif k != 'kisa_ad' %}type="number" min="0"{% endif %} placeholder="{{ b }}" aria-label="Yeni {{ b }}"></td>{% endfor %}
+  {% if tablo != "ders" %}<td></td>{% endif %}
+  <td><button form="fyeni" class="kucuk">Ekle</button></td>
+</tr>
+</table></div>
+{% endblock %}

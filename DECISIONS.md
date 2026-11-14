@@ -1,0 +1,7 @@
+# Kararlar (tarih | karar | neden)
+
+2026-11-14 | aSc Timetables yerine bağımsız web planlayıcı (FastAPI + SQLite + OR-Tools CP-SAT), kelebek deseninde | aSc 2020 masaüstü, .roz kapalı biçim; program Farabi'nin girdisi olmalı. ortools kullanıcı onaylı, yalnız bu venv'de
+2026-11-14 | TimeForge/prabath1998 kodları alınmadı, model sıfırdan | ikisinde de lisans yok; TimeForge'un "boşluk" amacı aslında saatleri sabaha itiyor, blok (2+2+1) modeli yok
+2026-11-14 | Değişken kart başlangıcı x[atama,kart,gün,saat]; ✗ hücreler değişken üretilmeden budanır; aynı uzunluktaki kartlara sıra kısıtı | slot×ders tamsayı modeline göre küçük ve hızlı; gerçek veri (7 sınıf, 102 atama) 10-50 sn'de OPTIMAL
+2026-11-14 | Boş saat = Σ(ilk∧son) − Σmeşgul (önek/sonek max), sınırlar yumuşak (100/saat) | sınıflar 40/40 tam dolu; kesin sınır kolayca çözümsüz bırakır
+2026-11-14 | Test verisi okul_ana + dashboard ogretmenler.json'dan; aSc programı karşılaştırma çözümü | okul_ana.ders_programi.ogretmen_id boş; öğretmen yalnız ogretmenler.json'da. aSc: 15 boş saat, ilk üretim: 0
