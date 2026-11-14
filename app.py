@@ -1,5 +1,6 @@
 """Progmatik: web tabanlı ders programı planlayıcı (aSc Timetables yerine). Tek yönetici."""
 import asyncio
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -175,6 +176,108 @@ async def api_cozum_kaydet(request: Request):
     cid = db.cozum_kaydet(conn, f"Elle düzenleme (#{govde.get('kaynak')}'den)", "ELLE", None, ceza, ozet,
                           cikti.sonuc_uret(veri, yerlesim), yerlesim)
     return {"id": cid, "ozet": ozet}
+
+
+# ---- adım ekranlarının JSON API'si ----
+@app.exception_handler(db.VeriHatasi)
+def veri_hatasi(request: Request, e: db.VeriHatasi):
+    return JSONResponse({"detail": str(e)}, status_code=422)
+
+
+@app.get("/api/veri")
+def api_veri():
+    """Adım 1-6 ekranlarının tüm girdisi; veri küçük olduğu için tek istekte."""
+    conn = db.baglan()
+    v = db.veri(conn)
+    return {
+        "ayar": db.ayarlar(conn),
+        "dersler": v["dersler"], "derslikler": v["derslikler"], "siniflar": v["siniflar"],
+        "ogretmenler": v["ogretmenler"], "atamalar": v["atamalar"],
+        "kapali": {f"{z['ogretmen_id']}-{z['gun']}-{z['saat']}": z["durum"] for z in v["zaman"]},
+        "kontrol": kontrol(v),
+    }
+
+
+@app.post("/api/kayit/{tablo}")
+async def api_kayit_ekle(request: Request, tablo: str):
+    return {"id": db.ekle(db.baglan(), tablo, **(await request.json()))}
+
+
+@app.put("/api/kayit/{tablo}/{id_}")
+async def api_kayit_guncelle(request: Request, tablo: str, id_: int):
+    db.guncelle(db.baglan(), tablo, id_, **(await request.json()))
+    return {"ok": True}
+
+
+@app.delete("/api/kayit/{tablo}/{id_}")
+def api_kayit_sil(tablo: str, id_: int):
+    db.sil(db.baglan(), tablo, id_)
+    return {"ok": True}
+
+
+@app.put("/api/ayar")
+async def api_ayar(request: Request):
+    """Gövde: {"gunluk_saat": [8, 8, 8, 8, 7], "zil": [["08:30", "09:10"], ...]}"""
+    govde = await request.json()
+    zil = govde.get("zil", [])
+    if not all(isinstance(z, list) and len(z) == 2 and all(re.fullmatch(r"\d{2}:\d{2}", str(t)) for t in z)
+               for z in zil):
+        raise db.VeriHatasi("Ders saatleri 08:30 biçiminde başlangıç ve bitiş olmalı")
+    try:
+        db.ayar_yaz(db.baglan(), [int(s) for s in govde.get("gunluk_saat", [])], zil)
+    except (TypeError, ValueError) as e:
+        raise db.VeriHatasi(str(e) if isinstance(e, db.VeriHatasi) else "Günlük ders sayıları sayı olmalı") from None
+    return {"ok": True}
+
+
+@app.get("/api/cozumler")
+def api_cozumler():
+    return [{k: c[k] for k in ("id", "ad", "zaman", "durum", "sure_sn", "ceza", "ozet")} | {"yayinda": bool(c["yayinda"])}
+            for c in db.cozumler(db.baglan())]
+
+
+@app.post("/api/cozum/{id_}/yayinla")
+def api_cozum_yayinla(id_: int):
+    conn = db.baglan()
+    c = _cozum_al(conn, id_)
+    if c["ozet"].get("ihlal"):
+        raise db.VeriHatasi("Kesin kısıt ihlali olan çözüm yayınlanamaz")
+    db.yayinla(conn, id_)
+    cikti.dosyalari_yaz(db.cozum(conn, id_))
+    return {"ok": True}
+
+
+@app.delete("/api/cozum/{id_}")
+def api_cozum_sil(id_: int):
+    conn = db.baglan()
+    if _cozum_al(conn, id_)["yayinda"]:
+        raise db.VeriHatasi("Yayındaki çözüm silinemez")
+    db.cozum_sil(conn, id_)
+    return {"ok": True}
+
+
+@app.post("/api/uret/baslat")
+async def api_uret_baslat(request: Request):
+    sure = max(10, min(1800, int((await request.json()).get("sure_sn", 120))))
+    request.app.state.uretim.baslat(sure)
+    return {"ok": True}
+
+
+@app.post("/api/uret/durdur")
+def api_uret_durdur(request: Request):
+    request.app.state.uretim.durdur()
+    return {"ok": True}
+
+
+@app.get("/api/rapor/{cozum_id}")
+def api_rapor(cozum_id: int):
+    """Raporların girdisi: çözümün adlarla yazılmış anlık görüntüsü. cozum_id=0: yayındaki."""
+    conn = db.baglan()
+    c = _cozum_al(conn, cozum_id) if cozum_id else db.yayindaki(conn)
+    if c is None:
+        raise HTTPException(404, "Yayında çözüm yok; Üret sayfasından bir çözümü yayınlayın")
+    return {"cozum": {k: c[k] for k in ("id", "ad", "zaman", "durum")} | {"yayinda": bool(c["yayinda"])},
+            "sonuc": c["sonuc"], "zil": db.ayarlar(conn)["zil"]}
 
 
 # ---- genel ayarlar ----
