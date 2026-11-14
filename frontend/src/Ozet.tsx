@@ -22,6 +22,7 @@ const MENU = [
   { ad: "Öğretmenler", yol: "/ogretmenler" },
   { ad: "Ders atamaları", yol: "/atamalar" },
   { ad: "Üret", yol: "/uret" },
+  { ad: "Düzenleyici", yol: "/duzenle/0" },
   { ad: "Çıktı", yol: "/cikti" },
 ];
 

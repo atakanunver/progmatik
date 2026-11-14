@@ -50,6 +50,8 @@ def test_ozet_arayuzu_ve_api(istemci, tmp_path, monkeypatch):
     (tmp_path / "dist" / "index.html").write_text("<div id=kok></div>")
     monkeypatch.setattr(uygulama, "ARAYUZ", tmp_path / "dist")
     assert istemci.get("/").text == "<div id=kok></div>"
+    assert istemci.get("/duzenle").text == "<div id=kok></div>"
+    assert istemci.get("/duzenle/1").text == "<div id=kok></div>"
 
     yaz(db.baglan(), donustur(okul(), ogretmen_json()))
     o = istemci.get("/api/ozet").json()

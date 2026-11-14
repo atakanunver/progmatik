@@ -11,7 +11,10 @@ from fastapi.templating import Jinja2Templates
 import auth
 import cikti
 import db
+import duzenle
+from dogrula import dogrula
 from kontrol import kontrol
+from model import AGIRLIK_KACIN, AGIRLIK_SINIR
 from uretim import Uretim
 
 KOK = Path(__file__).resolve().parent
@@ -96,7 +99,10 @@ def _toplamlar(veri):
 
 
 @app.get("/")
-def ozet():
+@app.get("/duzenle")
+@app.get("/duzenle/{cozum_id}")
+def react_sayfasi():
+    """React arayüzünün sayfaları; hangi ekranın çizileceğine tarayıcıdaki yol karar verir."""
     sayfa = ARAYUZ / "index.html"
     if not sayfa.exists():
         return HTMLResponse("Arayüz derlenmemiş: cd frontend && npm ci && npm run build", status_code=503)
@@ -117,6 +123,58 @@ def api_ozet():
         "cozum_sayisi": len(db.cozumler(conn)),
         "yayinda": {"id": y["id"], "ad": y["ad"], "zaman": y["zaman"]} if y else None,
     }
+
+
+@app.get("/api/duzenleyici/{cozum_id}")
+def api_duzenleyici(cozum_id: int):
+    """cozum_id=0: yayındaki çözüm, yoksa en son çözüm."""
+    conn = db.baglan()
+    c = db.cozum(conn, cozum_id) if cozum_id else (db.yayindaki(conn) or next(iter(db.cozumler(conn)), None))
+    if c is None:
+        raise HTTPException(404, "Çözüm yok; önce Üret sayfasından bir program üretin")
+    veri = db.veri(conn)
+    return {
+        "cozum": {"id": c["id"], "ad": c["ad"], "durum": c["durum"], "yayinda": bool(c["yayinda"])},
+        "gun": veri["gun"], "saat": veri["saat"], "zil": db.ayarlar(conn)["zil"],
+        "siniflar": [{"id": s["id"], "ad": s["ad"]} for s in veri["siniflar"]],
+        "dersler": [{"id": d["id"], "ad": d["ad"], "kisa_ad": d["kisa_ad"], "grup": duzenle.ders_grubu(d["ad"])}
+                    for d in veri["dersler"]],
+        "ogretmenler": [{"id": o["id"], "ad": o["ad"], "kisa_ad": o["kisa_ad"]} for o in veri["ogretmenler"]],
+        "kartlar": duzenle.kartlar(veri, c["yerlesim"]),
+        "kapali": {f"{z['ogretmen_id']}-{z['gun']}-{z['saat']}": z["durum"] for z in veri["zaman"]},
+    }
+
+
+@app.put("/api/ogretmen/{id_}/zaman")
+async def api_ogretmen_zaman(request: Request, id_: int):
+    """Gövde: {"hucreler": {"gun-saat": "hayir"|"kacin"}}; listede olmayan hücreler açık sayılır."""
+    hucreler = {}
+    for anahtar, durum in (await request.json()).get("hucreler", {}).items():
+        g, s = (int(p) for p in anahtar.split("-"))
+        if durum not in ("hayir", "kacin"):
+            raise HTTPException(422, f"Geçersiz durum: {durum}")
+        hucreler[g, s] = durum
+    db.zaman_tablosu_yaz(db.baglan(), id_, hucreler)
+    return {"kaydedildi": len(hucreler)}
+
+
+@app.post("/api/cozum")
+async def api_cozum_kaydet(request: Request):
+    """Elle düzenlenmiş programı yeni çözüm olarak kaydeder: {"kaynak": id, "kartlar": [{atama, gun, bas, uz}]}."""
+    govde = await request.json()
+    conn = db.baglan()
+    veri = db.veri(conn)
+    try:
+        yerlesim = duzenle.yerlesime(govde["kartlar"])
+    except (KeyError, TypeError) as e:
+        raise HTTPException(422, "Kart listesi okunamadı") from e
+    r = dogrula(veri, yerlesim)
+    ozet = {"bos_toplam": r["bos_toplam"], "kacin": r["kacin"], "sinir_asimi": r["sinir_asimi"],
+            "ihlal": len(r["ihlaller"]), "ihlaller": r["ihlaller"][:50]}
+    ceza = AGIRLIK_KACIN * r["kacin"] + AGIRLIK_SINIR * r["sinir_asimi"] + r["bos_toplam"]
+    cid = db.cozum_kaydet(conn, f"Elle düzenleme (#{govde.get('kaynak')}'den)", "ELLE", None, ceza, ozet,
+                          cikti.sonuc_uret(veri, yerlesim), yerlesim)
+    return {"id": cid, "ozet": ozet}
 
 
 # ---- genel ayarlar ----
