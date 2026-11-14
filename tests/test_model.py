@@ -53,6 +53,19 @@ def test_kapali_saatlerle_cozumsuz():
     assert coz(v)["durum"] == "INFEASIBLE"
 
 
+def test_kismi_cozum_kapali_saate_yerlestirmeden_eksigi_bildirir():
+    v = kucuk_veri(zaman=[(1, 1, 1, "hayir"), (1, 1, 2, "hayir"), (1, 2, 4, "hayir")])
+    sonuc = Cozucu(v, kismi=True).coz(sure_sn=20, is_parcacigi=4)
+    assert sonuc["durum"] == "OPTIMAL"
+    assert sonuc["yerlesmeyen"]
+    assert len(sonuc["yerlesim"]) + sum(k["saat"] for k in sonuc["yerlesmeyen"]) == 16
+    assert not {(1, 1, 1), (1, 1, 2), (1, 2, 4)} & {
+        (a["ogretmen_id"], g, s)
+        for aid, g, s in sonuc["yerlesim"]
+        for a in v["atamalar"] if a["id"] == aid
+    }
+
+
 def test_kapali_saate_ders_konmaz():
     v = kucuk_veri(zaman=[(2, 1, 1, "hayir"), (2, 1, 2, "hayir")])
     s = coz(v)

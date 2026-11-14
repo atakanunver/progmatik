@@ -22,8 +22,9 @@ class _Izleyici(cp_model.CpSolverSolutionCallback):
 
 
 class Cozucu:
-    def __init__(self, veri: dict):
+    def __init__(self, veri: dict, kismi: bool = False):
         self.veri = veri
+        self.kismi = kismi
         self._solver = None
         self._durduruldu = False
         self._kur()
@@ -56,9 +57,12 @@ class Cozucu:
                         for i in range(L):
                             sinif_kapsa[a["sinif_id"], g, b + i].append(x[g, b])
                             ogretmen_kapsa[oid, g, b + i].append(x[g, b])
-                m.add_exactly_one(x.values())
+                if self.kismi:
+                    m.add_at_most_one(x.values())
+                else:
+                    m.add_exactly_one(x.values())
                 # Aynı uzunluktaki kartlar birbirinin yerine geçer: başlangıç sırasını sabitle.
-                if onceki is not None and onceki[0] == L:
+                if not self.kismi and onceki is not None and onceki[0] == L:
                     m.add(_baslangic(x, S) > _baslangic(onceki[1], S))
                 onceki = (L, x)
                 self.kartlar.append((a, L, x))
@@ -98,7 +102,14 @@ class Cozucu:
                     ceza.append(AGIRLIK_SINIR * self._asim(bos, o["max_gunluk_bos"], S))
             if o["max_haftalik_bos"] is not None:
                 ceza.append(AGIRLIK_SINIR * self._asim(sum(haftalik_bos), o["max_haftalik_bos"], G * S))
-        m.minimize(sum(ceza))
+        if self.kismi:
+            # Önce yerleşen saatleri en çokla, sonra mevcut cezayı azalt.
+            # Ceza üst sınırı, her olası hücre ve boşluk için güvenli sınırdır.
+            ust = (AGIRLIK_KACIN + 2 * AGIRLIK_SINIR + AGIRLIK_BOS) * G * S * len(v['ogretmenler'])
+            yerlestirilen = sum(L * sum(x.values()) for _, L, x in self.kartlar)
+            m.minimize(sum(ceza) - (ust + 1) * yerlestirilen)
+        else:
+            m.minimize(sum(ceza))
 
     def _bos_saat(self, mesgul, ad):
         """ilk[h]: h'de ya da önce ders var; son[h]: h'de ya da sonra; pencere = ilk ∧ son."""
@@ -135,10 +146,18 @@ class Cozucu:
                  "ceza": None, "yerlesim": [], "durduruldu": self._durduruldu}
         if durum in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             sonuc["ceza"] = int(solver.objective_value)
+            eksik = []
             for a, L, x in self.kartlar:
+                yerlesti = False
                 for (g, b), var in x.items():
                     if solver.boolean_value(var):
+                        yerlesti = True
                         sonuc["yerlesim"].extend((a["id"], g + 1, b + i + 1) for i in range(L))
+                if not yerlesti:
+                    eksik.append({"atama_id": a["id"], "saat": L})
+            if self.kismi:
+                sonuc["yerlesmeyen"] = eksik
+                sonuc["ceza"] = None  # Amaç değeri yerleşen saat ödülünü de içerir.
         return sonuc
 
     def durdur(self):
