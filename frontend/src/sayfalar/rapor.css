@@ -1,0 +1,248 @@
+/* Raporlar: ekranda koyu zemin üstünde beyaz kağıt önizlemesi, yazdırmada yalnız kağıtlar. */
+
+.rapor-alan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.rapor-kagit {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: min(100%, 210mm);
+  aspect-ratio: 210 / 297;
+  padding: 10mm;
+  background: #fff;
+  color: #000;
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.3;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.rapor-kagit-yatay {
+  width: min(100%, 297mm);
+  aspect-ratio: 297 / 210;
+}
+
+.rapor-kaydir {
+  overflow-x: auto;
+}
+
+.rapor-baslik {
+  margin: 0;
+  font-size: 1.4em;
+  font-weight: 700;
+}
+
+.rapor-altbilgi {
+  margin: 2px 0 10px;
+  font-size: 0.8em;
+  color: #4b5563;
+}
+
+.rapor-toplam {
+  margin: 8px 0 0;
+  font-size: 0.9em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.rapor-not {
+  margin: 6px 0 0;
+  font-size: 0.8em;
+  color: #4b5563;
+}
+
+/* Haftalık ders çizelgesi (sınıf, öğretmen, derslik) */
+
+.rapor-tablo {
+  width: 100%;
+  min-width: 520px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.rapor-tablo th,
+.rapor-tablo td {
+  padding: 3px 4px;
+  border: 1px solid #9ca3af;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.rapor-tablo thead th {
+  background: #e5e7eb;
+  font-weight: 700;
+}
+
+.rapor-tablo td {
+  height: 2.9em;
+}
+
+.rapor-tablo .rapor-saat {
+  width: 4.6rem;
+  background: #f3f4f6;
+  font-weight: 700;
+}
+
+.rapor-saat small {
+  display: block;
+  font-size: 0.75em;
+  font-weight: 400;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.rapor-kapali {
+  background: repeating-linear-gradient(45deg, #e5e7eb 0 4px, #f9fafb 4px 8px);
+}
+
+.rapor-icerik + .rapor-icerik {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px dotted #9ca3af;
+}
+
+.rapor-ust {
+  font-weight: 700;
+}
+
+.rapor-orta,
+.rapor-alt {
+  font-size: 0.88em;
+  color: #374151;
+}
+
+/* Çarşaf program: satır sınıf, sütun gün x saat */
+
+.rapor-carsaf {
+  width: 100%;
+  min-width: 1300px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 9px;
+  line-height: 1.15;
+}
+
+.rapor-carsaf th,
+.rapor-carsaf td {
+  padding: 1px 0;
+  border: 1px solid #9ca3af;
+  text-align: center;
+  overflow: hidden;
+}
+
+.rapor-carsaf thead {
+  display: table-header-group;
+}
+
+.rapor-carsaf thead th {
+  background: #e5e7eb;
+  font-weight: 700;
+}
+
+.rapor-carsaf .rapor-sinif {
+  width: 3.6em;
+  padding-left: 3px;
+  background: #f3f4f6;
+  font-weight: 700;
+  text-align: left;
+}
+
+.rapor-carsaf .rapor-gun-basi {
+  border-left: 2px solid #000;
+}
+
+.rapor-carsaf td b {
+  display: block;
+  font-weight: 700;
+}
+
+.rapor-carsaf td span {
+  display: block;
+  color: #374151;
+}
+
+.rapor-carsaf tr {
+  break-inside: avoid;
+}
+
+/* Öğretmen ders yükü */
+
+.rapor-yuk {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+}
+
+.rapor-yuk th,
+.rapor-yuk td {
+  padding: 3px 6px;
+  border: 1px solid #9ca3af;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rapor-yuk thead {
+  display: table-header-group;
+}
+
+.rapor-yuk thead th {
+  background: #e5e7eb;
+}
+
+.rapor-yuk tfoot td {
+  background: #f3f4f6;
+  font-weight: 700;
+}
+
+.rapor-yuk .rapor-sayi {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rapor-yuk tr {
+  break-inside: avoid;
+}
+
+@media print {
+  .rapor-alan {
+    display: block;
+  }
+
+  .rapor-kagit {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    aspect-ratio: auto;
+    font-size: 11px;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .rapor-kagit:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .rapor-kagit:not(.rapor-kagit-uzun) {
+    break-inside: avoid;
+  }
+
+  .rapor-kaydir {
+    overflow: visible;
+  }
+
+  .rapor-tablo,
+  .rapor-carsaf,
+  .rapor-yuk {
+    min-width: 0;
+  }
+}

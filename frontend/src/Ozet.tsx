@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { baglantiTikla } from "./yonlendir";
 
 type OzetVeri = {
   gun: number;
@@ -14,18 +15,6 @@ type OzetVeri = {
   yayinda: { id: number; ad: string; zaman: string } | null;
 };
 
-const MENU = [
-  { ad: "Özet", yol: "/" },
-  { ad: "Genel", yol: "/genel" },
-  { ad: "Dersler", yol: "/dersler" },
-  { ad: "Sınıflar", yol: "/siniflar" },
-  { ad: "Öğretmenler", yol: "/ogretmenler" },
-  { ad: "Ders atamaları", yol: "/atamalar" },
-  { ad: "Üret", yol: "/uret" },
-  { ad: "Düzenleyici", yol: "/duzenle/0" },
-  { ad: "Çıktı", yol: "/cikti" },
-];
-
 type Adim = {
   no: number;
   baslik: string;
@@ -39,13 +28,13 @@ type Adim = {
 
 function adimlar(v: OzetVeri): Adim[] {
   return [
-    { no: 1, baslik: "Genel", aciklama: "Haftanın günleri ve ders saatleri", deger: `${v.gun} gün × ${v.saat} saat`, yol: "/genel", tamam: true },
+    { no: 1, baslik: "Haftalık düzen", aciklama: "Günler ve her günün ders sayısı", deger: `${v.gun} gün × en çok ${v.saat} saat`, yol: "/gunluk", tamam: true },
     {
       no: 2, baslik: "Temel veriler", aciklama: "Dersler, sınıflar ve öğretmenler",
       deger: `${v.ders_sayisi} ders · ${v.sinif_sayisi} sınıf · ${v.ogretmen_sayisi} öğretmen`,
       yol: "/dersler", tamam: v.ders_sayisi > 0 && v.sinif_sayisi > 0 && v.ogretmen_sayisi > 0,
     },
-    { no: 3, baslik: "Ders atamaları", aciklama: "Hangi sınıfa hangi ders, kim, nasıl bölünerek", deger: `${v.atama_sayisi} atama`, yol: "/atamalar", tamam: v.atama_sayisi > 0 },
+    { no: 3, baslik: "Sınıf dersleri ve dağıtım", aciklama: "Hangi sınıfa hangi ders, nasıl bölünerek, kim okutacak", deger: `${v.atama_sayisi} sınıf dersi`, yol: "/sinif-dersleri", tamam: v.atama_sayisi > 0 },
     {
       no: 4, baslik: "Kontrol", aciklama: "Üretimden önce imkânsızlık denetimi",
       deger: v.hata_sayisi ? `${v.hata_sayisi} hata` : "Hata yok",
@@ -56,7 +45,7 @@ function adimlar(v: OzetVeri): Adim[] {
       no: 5, baslik: "Yayın", aciklama: "Farabi'nin kullanacağı program",
       deger: v.yayinda ? `#${v.yayinda.id} ${v.yayinda.ad}` : `${v.cozum_sayisi} çözüm hazır`,
       rozet: v.yayinda ? undefined : "Yayında çözüm yok",
-      yol: "/cikti", tamam: v.yayinda !== null, genis: true,
+      yol: "/raporlar", tamam: v.yayinda !== null, genis: true,
     },
   ];
 }
@@ -84,6 +73,7 @@ function AdimKarti({ a, sira }: { a: Adim; sira: number }) {
   return (
     <motion.a
       href={a.yol}
+      onClick={baglantiTikla}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: sira * 0.08, ease: "easeOut" }}
@@ -159,52 +149,12 @@ export default function Ozet() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950 text-slate-200">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 left-1/4 size-[36rem] rounded-full bg-indigo-500/10 blur-3xl" />
-        <div className="absolute top-1/3 -right-32 size-[28rem] rounded-full bg-emerald-500/5 blur-3xl" />
-      </div>
-
-      <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-900/60 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-bold tracking-tight text-white">Progmatik</span>
-            <span className="rounded-full border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs text-slate-400">
-              Ders programı planlayıcı
-            </span>
-            <a
-              href="/cikis"
-              className="ml-auto rounded-md px-3 py-1.5 text-sm text-slate-400 transition-colors hover:bg-rose-500/10 hover:text-rose-300"
-            >
-              Çıkış
-            </a>
-          </div>
-          <nav className="-mx-1 flex gap-1 overflow-x-auto pb-3 [scrollbar-width:none]" aria-label="Ana menü">
-            {MENU.map((m) => {
-              const aktif = m.yol === "/";
-              return (
-                <a
-                  key={m.yol}
-                  href={m.yol}
-                  aria-current={aktif ? "page" : undefined}
-                  className={[
-                    "shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors",
-                    aktif ? "bg-slate-800 text-white" : "text-slate-400 hover:bg-slate-800/50 hover:text-white",
-                  ].join(" ")}
-                >
-                  {m.ad}
-                </a>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
-
-      <main className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="relative mx-auto max-w-6xl">
+      <div>
         <h1 className="text-2xl font-semibold tracking-tight text-white">Program hazırlama adımları</h1>
         <div className="mt-4 flex max-w-2xl gap-2 rounded-lg border border-indigo-500/20 bg-indigo-950/40 p-3 text-sm text-indigo-300">
           <Bilgi />
-          <p>aSc'deki sıra: önce temel veriler, sonra ders atamaları ve kısıtlar, en son üretim.</p>
+          <p>Soldaki sırayla ilerleyin: dersler, derslikler, öğretmenler ve günlük ders sayısı; sonra sınıfların dersleri ve öğretmenlere dağıtım; en son üretim ve raporlar.</p>
         </div>
 
         {hata && (
@@ -224,7 +174,7 @@ export default function Ozet() {
                 />
               ))}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

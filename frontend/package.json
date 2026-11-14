@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test": "tsc src/duzenleyici/mantik.ts --ignoreConfig --outDir .test-out --target ES2022 --module nodenext --moduleResolution nodenext && node --test src/duzenleyici/mantik.test.mjs"
   },
   "dependencies": {
     "framer-motion": "14.14.0",

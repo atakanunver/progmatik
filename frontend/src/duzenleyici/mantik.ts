@@ -5,7 +5,8 @@ export type Kart = {
   atama: number;
   sinif_id: number;
   ders_id: number;
-  ogretmen_id: number;
+  ogretmen_id: number | null;
+  derslik_id: number | null;
   gun: number | null;
   bas: number | null;
   uz: number;
@@ -28,9 +29,25 @@ export function sinifHucre(kartlar: Kart[], sinif: number, g: number, s: number,
   return kartlar.find((k) => k !== haric && k.sinif_id === sinif && kapsar(k, g, s));
 }
 
-export function ogretmenHucre(kartlar: Kart[], oid: number, g: number, s: number, haric: Kart[] = []): Kart[] {
+export function ogretmenHucre(kartlar: Kart[], oid: number | null, g: number, s: number, haric: Kart[] = []): Kart[] {
+  if (oid === null) return [];
   return kartlar.filter((k) => !haric.includes(k) && k.ogretmen_id === oid && kapsar(k, g, s));
 }
+
+function derslikHucre(kartlar: Kart[], did: number | null, g: number, s: number, haric: Kart[]): Kart[] {
+  if (did === null) return [];
+  return kartlar.filter((k) => !haric.includes(k) && k.derslik_id === did && kapsar(k, g, s));
+}
+
+/** Bırakma kararının bağlamı: kısıtlar ve hata metni için adlar. */
+export type Ortam = {
+  kapali: Kapali;
+  gunluk: number[]; // gün başına ders sayısı
+  kapasite: Record<number, number>; // derslik id -> aynı saatte kaç sınıf
+  ogretmenAd: (id: number) => string;
+  sinifAd: (id: number) => string;
+  derslikAd: (id: number) => string;
+};
 
 /** Öğretmenin iki dersi arasında kalan boş saatler: [gun, saat][] */
 export function bosSaatler(kartlar: Kart[], oid: number, G: number, S: number): [number, number][] {
@@ -50,7 +67,7 @@ export function ozet(kartlar: Kart[], ilk: Map<number, string>, kapali: Kapali, 
   let kacinan = 0;
   for (const k of kartlar) {
     if (ilk.get(k.id) !== `${k.gun}-${k.bas}`) fark += k.uz;
-    if (k.gun !== null && k.bas !== null)
+    if (k.gun !== null && k.bas !== null && k.ogretmen_id !== null)
       for (let s = k.bas; s < k.bas + k.uz; s++) if (kapali[ks(k.ogretmen_id, k.gun, s)] === "kacin") kacinan++;
   }
   return {
@@ -62,13 +79,22 @@ export function ozet(kartlar: Kart[], ilk: Map<number, string>, kapali: Kapali, 
 }
 
 /** Kart k, (g, b)'den başlayacak biçimde bırakılırsa ne olur? */
-export function birakmaSonucu(
-  kartlar: Kart[], k: Kart, g: number, b: number, kapali: Kapali, S: number,
-  ogretmenAd: (id: number) => string, sinifAd: (id: number) => string,
-): Sonuc {
-  if (b < 1 || b + k.uz - 1 > S) return { durum: "red", neden: "Gün dışına taşıyor" };
+export function birakmaSonucu(kartlar: Kart[], k: Kart, g: number, b: number, o: Ortam): Sonuc {
+  const { kapali, ogretmenAd, sinifAd } = o;
+  if (b < 1 || b + k.uz - 1 > Math.max(...o.gunluk)) return { durum: "red", neden: "Gün dışına taşıyor" };
+  if (b + k.uz - 1 > (o.gunluk[g - 1] ?? 0)) return { durum: "red", neden: "Günün ders sayısını aşıyor" };
+  const kapaliMi = (oid: number | null, gun: number, s: number) => oid !== null && kapali[ks(oid, gun, s)] === "hayir";
   for (let s = b; s < b + k.uz; s++)
-    if (kapali[ks(k.ogretmen_id, g, s)] === "hayir") return { durum: "red", neden: `${ogretmenAd(k.ogretmen_id)} bu saatte kapalı` };
+    if (kapaliMi(k.ogretmen_id, g, s)) return { durum: "red", neden: `${ogretmenAd(k.ogretmen_id!)} bu saatte kapalı` };
+  // Ortak derslik: kartın kendisi ve (takasta) yer değiştirdiği kart sayılmaz
+  const derslikDolu = (x: Kart, gun: number, bas: number, haric: Kart[]) => {
+    if (x.derslik_id === null) return null;
+    for (let s = bas; s < bas + x.uz; s++) {
+      const d = derslikHucre(kartlar, x.derslik_id, gun, s, haric);
+      if (d.length >= (o.kapasite[x.derslik_id] ?? 1)) return `${o.derslikAd(x.derslik_id)} dolu: ${sinifAd(d[0].sinif_id)}`;
+    }
+    return null;
+  };
 
   const dolu: Kart[] = [];
   for (let s = b; s < b + k.uz; s++) {
@@ -83,23 +109,27 @@ export function birakmaSonucu(
     return null;
   };
   let kacin = false;
-  for (let s = b; s < b + k.uz; s++) if (kapali[ks(k.ogretmen_id, g, s)] === "kacin") kacin = true;
+  for (let s = b; s < b + k.uz; s++) if (k.ogretmen_id !== null && kapali[ks(k.ogretmen_id, g, s)] === "kacin") kacin = true;
 
   if (!dolu.length) {
     const c = ogretmenCakisma([]);
-    if (c) return { durum: "red", neden: `${ogretmenAd(k.ogretmen_id)} ${sinifAd(c.sinif_id)}'da` };
+    if (c) return { durum: "red", neden: `${ogretmenAd(k.ogretmen_id!)} ${sinifAd(c.sinif_id)}'da` };
+    const d = derslikDolu(k, g, b, [k]);
+    if (d) return { durum: "red", neden: d };
     return { durum: kacin ? "kacin" : "tamam" };
   }
   const x = dolu[0];
   if (dolu.length === 1 && x.uz === k.uz && x.bas === b && k.gun !== null && k.bas !== null) {
     const c = ogretmenCakisma([x]);
-    if (c) return { durum: "red", neden: `${ogretmenAd(k.ogretmen_id)} ${sinifAd(c.sinif_id)}'da` };
+    if (c) return { durum: "red", neden: `${ogretmenAd(k.ogretmen_id!)} ${sinifAd(c.sinif_id)}'da` };
     for (let s = k.bas; s < k.bas + k.uz; s++) {
       const c2 = ogretmenHucre(kartlar, x.ogretmen_id, k.gun, s, [k, x]);
-      if (c2.length) return { durum: "red", neden: `Takas olmaz: ${ogretmenAd(x.ogretmen_id)} ${sinifAd(c2[0].sinif_id)}'da` };
-      if (kapali[ks(x.ogretmen_id, k.gun, s)] === "hayir")
-        return { durum: "red", neden: `Takas olmaz: ${ogretmenAd(x.ogretmen_id)} o saatte kapalı` };
+      if (c2.length) return { durum: "red", neden: `Takas olmaz: ${ogretmenAd(x.ogretmen_id!)} ${sinifAd(c2[0].sinif_id)}'da` };
+      if (kapaliMi(x.ogretmen_id, k.gun, s))
+        return { durum: "red", neden: `Takas olmaz: ${ogretmenAd(x.ogretmen_id!)} o saatte kapalı` };
     }
+    const d = derslikDolu(k, g, b, [k, x]) || derslikDolu(x, k.gun, k.bas, [k, x]);
+    if (d) return { durum: "red", neden: `Takas olmaz: ${d}` };
     return { durum: "takas", hedef: x };
   }
   return { durum: "red", neden: "Hücre dolu" };

@@ -6,3 +6,5 @@
 2026-11-14 | Boş saat = Σ(ilk∧son) − Σmeşgul (önek/sonek max), sınırlar yumuşak (100/saat) | sınıflar 40/40 tam dolu; kesin sınır kolayca çözümsüz bırakır
 2026-11-14 | Test verisi okul_ana + dashboard ogretmenler.json'dan; aSc programı karşılaştırma çözümü | okul_ana.ders_programi.ogretmen_id boş; öğretmen yalnız ogretmenler.json'da. aSc: 15 boş saat, ilk üretim: 0
 2026-11-14 | Arayüz React 19 + TS + Tailwind 4 + Framer Motion'a (frontend/, Vite) aşamalı taşınıyor; ilk sayfa Özet (/), veri /api/ozet | Atakan Jinja arayüzünü pratik/güzel bulmadı, B seçeneğini (gerçek React) onayladı; CDN yasağı nedeniyle derleme sunucuda, dist /app'ten sunulur
+2026-11-14 | v3 adım sırası (ders, derslik, öğretmen, günlük saat, sınıf dersleri, dağıtım, üret, düzenle, rapor); tüm sayfalar React, Jinja yalnız giriş | Atakan'ın istediği aSc benzeri adım adım akış; adım 5-6 ayrımı için atama.ogretmen_id boş olabilir
+2026-11-14 | Derslik = çözücü kısıtı (ortak mekânda saat başına ≤ kapasite), gün başına ders sayısı ayar.gunluk_saat, PDF tarayıcı yazdırma | Atakan seçti; sunucu PDF'i yeni kütüphane isterdi. Farabi JSON biçimi değişmedi

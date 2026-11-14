@@ -28,7 +28,8 @@ def kartlar(veri: dict, yerlesim: list) -> list[dict]:
     def ekle(aid, gun, bas, uz):
         a = atama[aid]
         sonuc.append({"id": len(sonuc) + 1, "atama": aid, "sinif_id": a["sinif_id"], "ders_id": a["ders_id"],
-                      "ogretmen_id": a["ogretmen_id"], "gun": gun, "bas": bas, "uz": uz})
+                      "ogretmen_id": a["ogretmen_id"], "derslik_id": a.get("derslik_id"),
+                      "gun": gun, "bas": bas, "uz": uz})
 
     for (aid, g), saatler in sorted(hucre.items()):
         saatler = sorted(saatler)

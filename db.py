@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -108,15 +109,25 @@ def _kolonlar(conn, tablo: str) -> set[str]:
 
 
 def _goc(conn, yol: Path) -> None:
-    """v3 öncesi DB: atama.ogretmen_id NOT NULL ve derslik kolonları yok. Önce yedek, sonra tabloyu yeniden kur."""
-    if "id" not in _kolonlar(conn, "atama") or "derslik_id" in _kolonlar(conn, "atama"):
-        return
-    yedek = yol.parent / "yedek" / f"progmatik-{time.strftime('%Y%m%d-%H%M%S')}.db"
-    yedek.parent.mkdir(exist_ok=True)
-    hedef = sqlite3.connect(yedek)
-    conn.backup(hedef)
-    hedef.close()
-    conn.executescript("""
+    """v3 öncesi DB: atama.ogretmen_id NOT NULL ve derslik kolonları yok. Önce yedek, sonra tabloyu yeniden kur.
+    İlk açılışta birden çok istek aynı anda gelir: koşul kilidin içinde yeniden denetlenir."""
+    with _GOC_KILIDI:
+        if "id" not in _kolonlar(conn, "atama") or "derslik_id" in _kolonlar(conn, "atama"):
+            return
+        yedek = yol.parent / "yedek" / f"progmatik-{time.strftime('%Y%m%d-%H%M%S')}.db"
+        yedek.parent.mkdir(exist_ok=True)
+        hedef = sqlite3.connect(yedek)
+        conn.backup(hedef)
+        hedef.close()
+        try:
+            conn.executescript(_GOC_SQL)
+        except sqlite3.Error:
+            conn.rollback()  # yarım kalan işlem yazma kilidini açık tutmasın
+            raise
+
+
+_GOC_KILIDI = threading.Lock()
+_GOC_SQL = """
         PRAGMA foreign_keys = OFF;
         BEGIN;
         CREATE TABLE IF NOT EXISTS derslik (
@@ -133,7 +144,7 @@ def _goc(conn, yol: Path) -> None:
         DROP TABLE atama;
         ALTER TABLE atama_yeni RENAME TO atama;
         COMMIT;
-    """)
+"""
 
 
 def dagilim_coz(metin: str) -> list[int]:

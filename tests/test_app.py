@@ -38,9 +38,18 @@ def test_girissiz_yonlendirilir(ortam):
     assert c.post("/giris", data={"sifre": "yanlis"}).status_code == 401
 
 
-def test_sayfalar_acilir(istemci):
-    for yol in ("/genel", "/dersler", "/siniflar", "/ogretmenler", "/atamalar", "/uret", "/cikti"):
-        assert istemci.get(yol).status_code == 200, yol
+def test_react_yollari_ve_eski_adresler(istemci, tmp_path, monkeypatch):
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "index.html").write_text("<div id=kok></div>")
+    monkeypatch.setattr(uygulama, "ARAYUZ", tmp_path / "dist")
+    for yol in ("/dersler", "/derslikler", "/ogretmenler", "/gunluk", "/sinif-dersleri", "/dagitim", "/uret",
+                "/duzenle/3", "/raporlar"):
+        r = istemci.get(yol)
+        assert r.text == "<div id=kok></div>" and r.headers["cache-control"] == "no-cache", yol
+    for eski, yeni in (("/genel", "/gunluk"), ("/atamalar", "/sinif-dersleri"), ("/cikti", "/raporlar"),
+                       ("/cozum/4", "/raporlar?cozum=4")):
+        r = istemci.get(eski, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == yeni, eski
 
 
 def test_ozet_arayuzu_ve_api(istemci, tmp_path, monkeypatch):
@@ -59,27 +68,10 @@ def test_ozet_arayuzu_ve_api(istemci, tmp_path, monkeypatch):
     assert o["cozum_sayisi"] == 1 and o["yayinda"] is None
 
 
-def test_kayit_akisi_ve_hata_mesaji(istemci):
-    r = istemci.post("/kayit/sinif/ekle", data={"ad": "9-A", "seviye": "9", "geri": "/siniflar"})
-    assert r.status_code == 200 and "Eklendi" in r.text and "9-A" in r.text
-    r = istemci.post("/kayit/sinif/ekle", data={"ad": "9-A", "geri": "/siniflar"})
-    assert "zaten kayıtlı" in r.text
-    # dış adrese yönlendirme yapılmaz
-    r = istemci.post("/kayit/ders/ekle", data={"ad": "fizik", "geri": "//kotu.example"}, follow_redirects=False)
-    assert r.headers["location"].startswith("/?")
-
-
-def test_zaman_tablosu_kaydi(istemci):
-    oid = db.ekle(db.baglan(), "ogretmen", ad="Ayşe")
-    istemci.post(f"/ogretmen/{oid}/zaman", data={"h_1_1": "hayir", "h_1_2": "kacin", "h_1_3": "evet"})
-    assert db.zaman_tablosu(db.baglan(), oid) == {(1, 1): "hayir", (1, 2): "kacin"}
-    assert "✗" in istemci.get(f"/ogretmen/{oid}").text
-
-
 def test_uretim_yayin_ve_cikti(istemci):
     yaz(db.baglan(), donustur(okul(), ogretmen_json()))
     assert istemci.get("/cikti/ders_programi.json").status_code == 404
-    istemci.post("/uret/baslat", data={"sure_sn": "10"})
+    assert istemci.post("/api/uret/baslat", json={"sure_sn": 10}).json() == {"ok": True}
     for _ in range(100):
         d = istemci.get("/api/uret/durum").json()
         if not d["calisiyor"]:
@@ -87,12 +79,9 @@ def test_uretim_yayin_ve_cikti(istemci):
         time.sleep(0.1)
     assert d.get("cozum_id"), d
     cid = d["cozum_id"]
-    assert "Yayınla" in istemci.get(f"/cozum/{cid}").text
-    istemci.post(f"/cozum/{cid}/yayinla")
+    assert istemci.post(f"/api/cozum/{cid}/yayinla").json() == {"ok": True}
     dp = istemci.get("/cikti/ders_programi.json").json()
     assert dp["_kaynak"] == "progmatik" and set(dp["siniflar"]) == {"A", "B"}
     assert (cikti.CIKTI_DIZINI / "ders_programi.json").exists()
     assert istemci.get("/cikti/ogretmenler.json").json()["kisa_ad"]["Ali"] == "AL"
-    for g in ("sinif", "ogretmen"):
-        assert istemci.get(f"/cozum/{cid}?gorunum={g}").status_code == 200
-        assert istemci.get(f"/yazdir/{g}").status_code == 200
+    assert istemci.get("/api/rapor/0").json()["cozum"]["id"] == cid

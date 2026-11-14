@@ -1,5 +1,6 @@
 """v3 adımları: derslik kısıtı, gün başına ders sayısı, öğretmensiz sınıf dersi ve eski DB göçü."""
 import sqlite3
+import threading
 
 import pytest
 from conftest import kucuk_veri
@@ -51,7 +52,7 @@ def test_derslik_ve_ogretmensiz_sinif_dersi(conn):
         db.sil(conn, "derslik", lab)
 
 
-def test_eski_db_gocu_veriyi_korur_ve_yedek_alir(tmp_path):
+def _eski_db(tmp_path):
     yol = tmp_path / "veri" / "progmatik.db"
     yol.parent.mkdir()
     eski = sqlite3.connect(yol)
@@ -73,7 +74,11 @@ def test_eski_db_gocu_veriyi_korur_ve_yedek_alir(tmp_path):
     """)
     eski.commit()
     eski.close()
+    return yol
 
+
+def test_eski_db_gocu_veriyi_korur_ve_yedek_alir(tmp_path):
+    yol = _eski_db(tmp_path)
     conn = db.baglan(yol)
     v = db.veri(conn)
     assert v["atamalar"] == [{"id": 7, "sinif_id": 1, "ders_id": 1, "ogretmen_id": 1, "dagilim": "2+2",
@@ -85,6 +90,27 @@ def test_eski_db_gocu_veriyi_korur_ve_yedek_alir(tmp_path):
     assert sqlite3.connect(yedekler[0]).execute("SELECT COUNT(*) FROM atama").fetchone() == (1,)
     db.baglan(yol)  # ikinci açılışta göç ve yedek tekrarlanmaz
     assert len(list((yol.parent / "yedek").glob("*.db"))) == 1
+
+
+def test_eszamanli_ilk_acilista_goc_bir_kez_ve_kilitsiz(tmp_path):
+    # Tarayıcı ilk açılışta /api/ozet ve /api/veri'yi aynı anda ister: iki iş parçacığı birden baglan() çağırır.
+    yol = _eski_db(tmp_path)
+    hatalar = []
+
+    def ac():
+        try:
+            db.veri(db.baglan(yol))
+        except Exception as e:  # noqa: BLE001
+            hatalar.append(e)
+
+    isler = [threading.Thread(target=ac) for _ in range(6)]
+    for t in isler:
+        t.start()
+    for t in isler:
+        t.join()
+    assert hatalar == []
+    assert len(list((yol.parent / "yedek").glob("*.db"))) == 1
+    db.ekle(db.baglan(yol), "derslik", ad="Lab")  # yazma kilidi açık kalmamış
 
 
 # ---- çözücü ve denetçi ----
