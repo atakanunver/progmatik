@@ -70,16 +70,16 @@ def dogrula(veri: dict, yerlesim: list) -> dict:
     kacin = 0
     asim = 0
     for oid, o in ogretmen.items():
-        gunluk = []
+        gunluk_bos = []
         for g in range(1, G + 1):
             saatler = [s for s in range(1, S + 1) if ogretmen_hucre.get((oid, g, s))]
-            gunluk.append(bos_saat(saatler))
+            gunluk_bos.append(bos_saat(saatler))
             kacin += sum(1 for s in saatler if zaman.get((oid, g, s)) == "kacin")
             if o["max_gunluk_bos"] is not None:
-                asim += max(0, gunluk[-1] - o["max_gunluk_bos"])
+                asim += max(0, gunluk_bos[-1] - o["max_gunluk_bos"])
         if o["max_haftalik_bos"] is not None:
-            asim += max(0, sum(gunluk) - o["max_haftalik_bos"])
-        bos[oid] = gunluk
+            asim += max(0, sum(gunluk_bos) - o["max_haftalik_bos"])
+        bos[oid] = gunluk_bos
 
     return {
         "ihlaller": ihlaller,
