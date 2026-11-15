@@ -1,4 +1,4 @@
-// Uygulama çerçevesi: solda adım menüsü (aSc sırası), sağda sayfa. Telefonda menü üstten açılır.
+// Uygulama çerçevesi: solda adım menüsü (aSc sırası), sağda sayfa. Uzamsal cam görünümü.
 import { useState } from "react";
 import type { Veri } from "./api";
 import { baglantiTikla } from "./yonlendir";
@@ -47,7 +47,7 @@ function Isaret({ no, durum, aktif }: { no?: number; durum: Durum; aktif: boolea
         ? "bg-rose-500/10 text-rose-300 ring-rose-500/40"
         : aktif
           ? "bg-indigo-500/15 text-indigo-200 ring-indigo-400/50"
-          : "bg-slate-900 text-slate-400 ring-slate-700";
+          : "bg-white/10 text-white/50 ring-white/20";
   return (
     <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-1 ${renk}`}>
       {durum === "tamam" ? "✓" : no}
@@ -69,34 +69,34 @@ function Menu({ yol, kapat }: { yol: string; kapat?: () => void }) {
         onClick={tikla}
         aria-current={aktifMi("/") ? "page" : undefined}
         className={`mb-3 flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${
-          aktifMi("/") ? "bg-slate-800 text-white" : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
+          aktifMi("/") ? "bg-white/15 text-white shadow-cam-parilti" : "text-white/70 hover:bg-white/10 hover:text-white"
         }`}
       >
-        <span className="grid size-6 place-items-center text-slate-500" aria-hidden="true">
+        <span className="grid size-6 place-items-center text-white/40" aria-hidden="true">
           ◇
         </span>
         Özet
       </a>
-      <p className="mb-1 px-2.5 text-xs text-slate-500">Veriler</p>
+      <p className="mb-1 px-2.5 text-xs text-white/40">Veriler</p>
       {ADIMLAR.map((a) => {
         const aktif = aktifMi(a.yol);
         const durum = veri ? a.durum(veri) : "notr";
         const rozet = veri && a.rozet ? a.rozet(veri) : null;
         return (
           <div key={a.yol}>
-            {a.no === 7 && <p className="mb-1 mt-4 px-2.5 text-xs text-slate-500">Program</p>}
+            {a.no === 7 && <p className="mb-1 mt-4 px-2.5 text-xs text-white/40">Program</p>}
             <a
               href={a.yol}
               onClick={tikla}
               aria-current={aktif ? "page" : undefined}
               className={`flex min-h-9 items-center gap-3 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
-                aktif ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
+                aktif ? "bg-white/15 text-white shadow-cam-parilti" : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               <Isaret no={a.no} durum={durum} aktif={aktif} />
               <span className="min-w-0 flex-1 leading-tight">{a.ad}</span>
               {rozet && <span className="shrink-0 text-xs tabular-nums text-amber-300">{rozet}</span>}
-              {durum === "istege" && <span className="shrink-0 text-xs text-slate-500">isteğe bağlı</span>}
+              {durum === "istege" && <span className="shrink-0 text-xs text-white/40">isteğe bağlı</span>}
             </a>
           </div>
         );
@@ -107,7 +107,7 @@ function Menu({ yol, kapat }: { yol: string; kapat?: () => void }) {
 
 function Marka() {
   return (
-    <a href="/" onClick={baglantiTikla} className="flex items-center gap-2.5">
+    <a href="/" onClick={baglantiTikla} className="flex items-center gap-2.5 no-underline">
       {/* Işaret: haftalık ızgara içinde iki dolu hücre */}
       <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
         <rect x="2" y="2" width="20" height="20" rx="5" className="fill-indigo-500/15 stroke-indigo-400" strokeWidth="1.5" />
@@ -117,7 +117,7 @@ function Marka() {
       </svg>
       <span className="leading-tight">
         <span className="block text-sm font-bold tracking-tight text-white">Progmatik</span>
-        <span className="block text-xs text-slate-500">Ders programı planlayıcı</span>
+        <span className="block text-xs text-white/50">Ders programı planlayıcı</span>
       </span>
     </a>
   );
@@ -127,33 +127,34 @@ export default function Kabuk({ yol, children }: { yol: string; children: React.
   const [acik, setAcik] = useState(false);
   const { hata } = useVeri();
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] print:block print:bg-white">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-slate-800/80 px-3 py-5 lg:flex print:hidden">
+    <div className="cam-sayfa min-h-screen text-white lg:grid lg:grid-cols-[248px_minmax(0,1fr)] print:block print:bg-white/100">
+      <div className="cam-ortam" aria-hidden="true" />
+      <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-white/15 bg-cam-yuzey-koyu px-3 py-5 lg:flex print:hidden">
         <div className="px-2">
           <Marka />
         </div>
         <Menu yol={yol} />
-        <a href="/cikis" className="mt-auto rounded-md px-2.5 py-2 text-sm text-slate-500 transition-colors hover:bg-rose-500/10 hover:text-rose-300">
+        <a href="/cikis" className="mt-auto rounded-md px-2.5 py-2 text-sm text-white/50 transition-colors hover:bg-rose-500/10 hover:text-rose-300">
           Çıkış
         </a>
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 lg:hidden print:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/15 bg-[rgba(10,12,30,0.85)] backdrop-blur-md px-4 lg:hidden print:hidden">
         <Marka />
         <button
           type="button"
           onClick={() => setAcik(true)}
-          className="h-11 rounded-md border border-slate-700 px-4 text-sm text-slate-200"
+          className="h-9 rounded-md border border-white/20 bg-white/10 px-3 text-sm text-white"
           aria-expanded={acik}
         >
           Menü
         </button>
       </header>
       {acik && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-950 px-4 py-4 lg:hidden" role="dialog" aria-label="Menü">
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-[rgba(10,12,30,0.95)] backdrop-blur-lg px-4 py-4 lg:hidden" role="dialog" aria-label="Menü">
           <div className="mb-5 flex items-center justify-between">
             <Marka />
-            <button type="button" onClick={() => setAcik(false)} className="h-11 rounded-md border border-slate-700 px-4 text-sm">
+            <button type="button" onClick={() => setAcik(false)} className="h-9 rounded-md border border-white/20 bg-white/10 px-3 text-sm text-white">
               Kapat
             </button>
           </div>
@@ -166,7 +167,7 @@ export default function Kabuk({ yol, children }: { yol: string; children: React.
 
       <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8 print:p-0">
         {hata && (
-          <div role="alert" className="mb-6 rounded-lg border border-rose-500/30 bg-rose-950/40 px-4 py-3 text-sm text-rose-200 print:hidden">
+          <div role="alert" className="mb-6 rounded-lg border border-cam-mercan/50 bg-cam-mercan/20 px-4 py-3 text-sm text-white print:hidden">
             Veriler yüklenemedi: {hata}
           </div>
         )}

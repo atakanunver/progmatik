@@ -1,5 +1,125 @@
 @import "tailwindcss";
 
-html {
-  color-scheme: dark;
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(/static/fontlar/inter-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(/static/fontlar/inter-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme static {
+  --font-cam: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+  --color-cam-yuzey: rgba(255, 255, 255, 0.08);
+  --color-cam-yuzey-koyu: rgba(14, 16, 32, 0.1);
+  --color-cam-panel: rgba(18, 20, 38, 0.78);
+  --color-cam-kenar: rgba(255, 255, 255, 0.2);
+  --color-cam-kenar-parlak: rgba(255, 255, 255, 0.35);
+  --color-cam-ayrac: rgba(255, 255, 255, 0.1);
+  --color-cam-metin: #ffffff;
+  --color-cam-metin-2: rgba(255, 255, 255, 0.75);
+  --color-cam-metin-3: rgba(255, 255, 255, 0.45);
+  --color-cam-mercan: #ff3b5c;
+  --color-cam-yesil: #32d74b;
+  --color-cam-mavi: #38bdf8;
+  --color-cam-indigo: #6366f1;
+  --color-cam-mor: #bf5af2;
+  --color-cam-amber: #ffb300;
+  --shadow-cam-isik: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 24px 48px -12px rgba(0, 0, 0, 0.5);
+  --shadow-cam-parilti: 0 0 15px rgba(255, 255, 255, 0.3);
+  --ease-cam-yay: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+@layer components {
+  .cam-sayfa {
+    margin: 0; min-height: 100vh;
+    font-family: var(--font-cam);
+    color: var(--color-cam-metin);
+    font-variant-numeric: tabular-nums;
+    color-scheme: dark;
+  }
+  .cam-ortam {
+    pointer-events: none; position: fixed; inset: 0; z-index: -10;
+    background-color: #0a0c1e;
+    background-image: linear-gradient(180deg, rgba(5, 8, 22, 0.2), rgba(5, 8, 22, 0.5)),
+      var(--duvar-resmi,
+        radial-gradient(40vmax 34vmax at 6% 4%, rgba(255, 154, 92, 0.28), transparent 70%),
+        radial-gradient(42vmax 36vmax at 96% 96%, rgba(56, 189, 248, 0.24), transparent 70%),
+        radial-gradient(34vmax 30vmax at 30% 92%, rgba(99, 102, 241, 0.26), transparent 70%),
+        radial-gradient(26vmax 24vmax at 72% 32%, rgba(191, 90, 242, 0.14), transparent 70%),
+        linear-gradient(135deg, #2a1620, #12102a 50%, #07162b));
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+  }
+  .cam-pencere {
+    position: relative; isolation: isolate; border-radius: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.2); padding: 24px;
+    color: var(--color-cam-metin); box-shadow: var(--shadow-cam-isik);
+  }
+  .cam-pencere::before {
+    pointer-events: none; position: absolute; inset: 0; z-index: -10;
+    border-radius: inherit; background-color: var(--color-cam-yuzey-koyu); content: "";
+  }
+  .cam-serit {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.15);
+    background-color: var(--color-cam-yuzey-koyu); padding: 8px 16px; color: var(--color-cam-metin);
+  }
+  .cam-kart {
+    border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.06); padding: 16px; color: var(--color-cam-metin);
+    transition: transform 0.3s var(--ease-cam-yay), background-color 0.3s, border-color 0.3s;
+  }
+  .cam-kart:hover {
+    transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.35); background-color: rgba(255, 255, 255, 0.11);
+  }
+  .cam-dugme {
+    display: inline-flex; min-height: 40px; cursor: pointer; align-items: center; justify-content: center;
+    gap: 8px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.3);
+    background: linear-gradient(to bottom right, rgba(56, 189, 248, 0.6), rgba(99, 102, 241, 0.6));
+    padding: 8px 16px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none;
+    box-shadow: var(--shadow-cam-parilti); transition: filter 0.15s, transform 0.1s;
+  }
+  .cam-dugme:hover { filter: brightness(1.25); }
+  .cam-dugme:active { transform: scale(0.97); }
+  .cam-dugme:disabled { cursor: not-allowed; opacity: 0.5; filter: none; }
+  .cam-dugme-ikincil {
+    border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); box-shadow: none;
+  }
+  .cam-dugme-ikincil:hover { background: rgba(255, 255, 255, 0.16); }
+  .cam-dugme-tehlike {
+    border-color: rgba(255, 59, 92, 0.6); background: rgba(255, 59, 92, 0.35); box-shadow: none;
+  }
+  .cam-dugme-tehlike:hover { background: rgba(255, 59, 92, 0.55); }
+  .cam-dugme-kucuk { min-height: 32px; border-radius: 10px; padding: 4px 12px; font-size: 12px; }
+  .cam-girdi {
+    width: 100%; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.08); padding: 8px 12px; font-size: 14px;
+    color: var(--color-cam-metin); transition: border-color 0.15s, background-color 0.15s;
+    color-scheme: dark;
+  }
+  .cam-girdi:focus { border-color: rgba(255, 255, 255, 0.4); background-color: rgba(255, 255, 255, 0.12); outline: none; }
+  .cam-girdi::placeholder { color: var(--color-cam-metin-3); }
+  .cam-tablo { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--color-cam-metin); }
+  .cam-tablo th { border-bottom: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 12px; text-align: left; font-size: 12px; font-weight: 500; color: var(--color-cam-metin-3); }
+  .cam-tablo td { border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding: 8px 12px; color: var(--color-cam-metin-2); }
+  .cam-tablo tbody tr:hover { background-color: rgba(255, 255, 255, 0.06); }
+  .cam-rozet {
+    display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.2); background-color: rgba(255, 255, 255, 0.1);
+    padding: 2px 8px; font-size: 12px; font-weight: 600; color: var(--color-cam-metin-2);
+  }
+  .cam-rozet-yesil { border-color: rgba(50, 215, 75, 0.5); background-color: rgba(50, 215, 75, 0.2); color: var(--color-cam-yesil); }
+  .cam-rozet-kirmizi { border-color: rgba(255, 59, 92, 0.5); background-color: rgba(255, 59, 92, 0.2); color: var(--color-cam-mercan); }
+  .cam-rozet-mavi { border-color: rgba(56, 189, 248, 0.5); background-color: rgba(56, 189, 248, 0.2); color: var(--color-cam-mavi); }
+  .cam-rozet-mor { border-color: rgba(191, 90, 242, 0.5); background-color: rgba(191, 90, 242, 0.2); color: var(--color-cam-mor); }
+  .cam-rozet-amber { border-color: rgba(255, 179, 0, 0.5); background-color: rgba(255, 179, 0, 0.2); color: var(--color-cam-amber); }
+  .cam-baslik { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: var(--color-cam-metin); margin: 0; }
+  .cam-metin { color: var(--color-cam-metin); }
+  .cam-metin-2 { color: var(--color-cam-metin-2); }
+  .cam-metin-3 { color: var(--color-cam-metin-3); }
+  .cam-rakam { font-variant-numeric: tabular-nums; }
+  .cam-ayrac { margin: 0; height: 1px; width: 100%; border: 0; background-color: rgba(255, 255, 255, 0.1); }
 }

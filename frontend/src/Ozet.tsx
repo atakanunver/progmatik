@@ -78,14 +78,14 @@ function AdimKarti({ a, sira }: { a: Adim; sira: number }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: sira * 0.08, ease: "easeOut" }}
       className={[
-        "group relative flex flex-col gap-4 rounded-xl border bg-slate-900 p-5 transition-all",
+        "group relative flex flex-col gap-4 rounded-xl border bg-white/[0.06] p-5 transition-all shadow-cam-isik",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400",
         a.genis ? "lg:col-span-3" : "lg:col-span-2",
         yayinUyarisi
           ? "border-amber-500/40 shadow-[0_0_32px_-8px_rgba(245,158,11,0.35)] hover:border-amber-400/60"
           : uyari
             ? "border-rose-500/30 hover:border-rose-400/50"
-            : "border-slate-800 hover:border-slate-700",
+            : "border-white/15 hover:border-white/35 hover:bg-white/[0.11]",
       ].join(" ")}
     >
       <div className="flex items-center justify-between">
@@ -119,7 +119,7 @@ function AdimKarti({ a, sira }: { a: Adim; sira: number }) {
           <span
             className={[
               "rounded-full px-2 py-0.5 text-xs font-medium ring-1",
-              yayinUyarisi ? "bg-amber-500/10 text-amber-300 ring-amber-500/30" : "bg-slate-800 text-slate-300 ring-slate-700",
+              yayinUyarisi ? "bg-amber-500/10 text-amber-300 ring-amber-500/30" : "bg-white/10 text-white/80 ring-white/20",
             ].join(" ")}
           >
             {a.rozet}
@@ -152,13 +152,13 @@ export default function Ozet() {
     <div className="relative mx-auto max-w-6xl">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-white">Program hazırlama adımları</h1>
-        <div className="mt-4 flex max-w-2xl gap-2 rounded-lg border border-indigo-500/20 bg-indigo-950/40 p-3 text-sm text-indigo-300">
+        <div className="mt-4 flex max-w-2xl gap-2 rounded-lg border border-cam-mavi/40 bg-cam-mavi/15 p-3 text-sm text-white">
           <Bilgi />
           <p>Soldaki sırayla ilerleyin: dersler, derslikler, öğretmenler ve günlük ders sayısı; sonra sınıfların dersleri ve öğretmenlere dağıtım; en son üretim ve raporlar.</p>
         </div>
 
         {hata && (
-          <div className="mt-8 rounded-xl border border-rose-500/30 bg-rose-950/30 p-5 text-sm text-rose-200">
+          <div className="mt-8 rounded-xl border border-cam-mercan/40 bg-cam-mercan/20 p-5 text-sm text-white">
             Özet yüklenemedi: {hata}. Sayfayı yenileyin.
           </div>
         )}
@@ -170,7 +170,7 @@ export default function Ozet() {
               [2, 2, 2, 3, 3].map((span, i) => (
                 <div
                   key={i}
-                  className={`h-40 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60 ${span === 3 ? "lg:col-span-3" : "lg:col-span-2"}`}
+                  className={`h-40 animate-pulse rounded-xl border border-white/15 bg-white/[0.06] ${span === 3 ? "lg:col-span-3" : "lg:col-span-2"}`}
                 />
               ))}
         </div>

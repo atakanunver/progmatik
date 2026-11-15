@@ -1,12 +1,12 @@
-// Sayfaların ortak parçaları. Renk ve ölçüler Özet sayfasıyla aynı koyu temadan gelir.
+// Sayfaların ortak parçaları. Uzamsal cam teması (P1 / cam-tema uyumlu).
 import { useState } from "react";
 
 type ButonTur = "birincil" | "ikincil" | "tehlike" | "hayalet";
 const BUTON: Record<ButonTur, string> = {
-  birincil: "bg-indigo-500 text-white hover:bg-indigo-400 border-indigo-400/50",
-  ikincil: "bg-slate-900 text-slate-200 hover:border-slate-500 border-slate-700",
-  tehlike: "bg-transparent text-rose-300 hover:bg-rose-500/10 border-rose-500/30",
-  hayalet: "bg-transparent text-slate-400 hover:bg-slate-800 hover:text-white border-transparent",
+  birincil: "bg-linear-to-br from-cam-mavi/60 to-cam-indigo/60 text-white hover:brightness-125 border-white/30 shadow-cam-parilti",
+  ikincil: "bg-white/[0.08] text-white hover:bg-white/[0.16] border-white/20",
+  tehlike: "bg-cam-mercan/35 text-white hover:bg-cam-mercan/55 border-cam-mercan/60",
+  hayalet: "bg-transparent text-white/70 hover:bg-white/10 hover:text-white border-transparent",
 };
 
 export function Buton({
@@ -30,8 +30,8 @@ export function Buton({
 }
 
 export const GIRDI =
-  "h-9 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 placeholder:text-slate-500 " +
-  "focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 disabled:opacity-50";
+  "h-9 w-full rounded-md border border-white/15 bg-white/[0.08] px-3 text-sm text-white placeholder:text-white/40 " +
+  "focus:border-white/40 focus:bg-white/[0.12] focus:outline-none disabled:opacity-50";
 
 export function Girdi(p: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...p} className={`${GIRDI} ${p.className || ""}`} />;
@@ -44,23 +44,23 @@ export function Secim(p: React.SelectHTMLAttributes<HTMLSelectElement>) {
 export function Alan({ etiket, children, ipucu }: { etiket: string; children: React.ReactNode; ipucu?: string }) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-xs font-medium text-slate-400">{etiket}</span>
+      <span className="text-xs font-medium text-white/70">{etiket}</span>
       {children}
-      {ipucu && <span className="text-xs text-slate-500">{ipucu}</span>}
+      {ipucu && <span className="text-xs text-white/40">{ipucu}</span>}
     </label>
   );
 }
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-slate-800 bg-slate-900/70 ${className}`}>{children}</section>;
+  return <section className={`rounded-xl border border-white/15 bg-white/[0.06] text-white shadow-cam-isik ${className}`}>{children}</section>;
 }
 
 export function PanelBaslik({ baslik, sag, aciklama }: { baslik: string; sag?: React.ReactNode; aciklama?: string }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-5 py-4">
       <div className="min-w-0">
         <h2 className="text-sm font-semibold text-white">{baslik}</h2>
-        {aciklama && <p className="mt-0.5 text-xs text-slate-400">{aciklama}</p>}
+        {aciklama && <p className="mt-0.5 text-xs text-white/50">{aciklama}</p>}
       </div>
       {sag}
     </div>
@@ -81,9 +81,9 @@ export function SayfaBaslik({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {no !== undefined && <p className="text-xs font-medium text-indigo-300">Adım {no}</p>}
+        {no !== undefined && <p className="text-xs font-medium text-cam-mavi">Adım {no}</p>}
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">{baslik}</h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-slate-400">{aciklama}</p>
+        <p className="mt-1.5 max-w-2xl text-sm text-white/70">{aciklama}</p>
       </div>
       {sag && <div className="flex flex-wrap items-center gap-2">{sag}</div>}
     </div>
@@ -92,10 +92,10 @@ export function SayfaBaslik({
 
 export function Bildirim({ tur, children }: { tur: "hata" | "tamam" | "uyari" | "bilgi"; children: React.ReactNode }) {
   const renk = {
-    hata: "border-rose-500/30 bg-rose-950/40 text-rose-200",
-    tamam: "border-emerald-500/30 bg-emerald-950/30 text-emerald-200",
-    uyari: "border-amber-500/30 bg-amber-950/30 text-amber-200",
-    bilgi: "border-indigo-500/20 bg-indigo-950/40 text-indigo-200",
+    hata: "border-cam-mercan/50 bg-cam-mercan/20 text-white",
+    tamam: "border-cam-yesil/50 bg-cam-yesil/20 text-white",
+    uyari: "border-cam-amber/50 bg-cam-amber/20 text-white",
+    bilgi: "border-cam-mavi/50 bg-cam-mavi/20 text-white",
   }[tur];
   return (
     <div role={tur === "hata" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${renk}`}>
@@ -106,10 +106,10 @@ export function Bildirim({ tur, children }: { tur: "hata" | "tamam" | "uyari" | 
 
 export function Rozet({ children, tur = "notr" }: { children: React.ReactNode; tur?: "notr" | "uyari" | "hata" | "tamam" }) {
   const renk = {
-    notr: "bg-slate-800 text-slate-300 ring-slate-700",
-    uyari: "bg-amber-500/10 text-amber-300 ring-amber-500/30",
-    hata: "bg-rose-500/10 text-rose-300 ring-rose-500/30",
-    tamam: "bg-emerald-500/10 text-emerald-300 ring-emerald-500/30",
+    notr: "bg-white/10 text-white/80 ring-white/20",
+    uyari: "bg-cam-amber/20 text-cam-amber ring-cam-amber/50",
+    hata: "bg-cam-mercan/20 text-cam-mercan ring-cam-mercan/50",
+    tamam: "bg-cam-yesil/20 text-cam-yesil ring-cam-yesil/50",
   }[tur];
   return (
     <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ring-1 ${renk}`}>
@@ -141,7 +141,7 @@ export function useIslem() {
 
 export function BosDurum({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-700 px-4 py-6 text-center text-sm text-slate-400">
+    <div className="rounded-lg border border-dashed border-white/20 px-4 py-6 text-center text-sm text-white/50">
       {children}
     </div>
   );
@@ -152,9 +152,9 @@ export function YukCubugu({ dolu, toplam }: { dolu: number; toplam: number }) {
   const oran = toplam ? Math.min(1, dolu / toplam) : 0;
   const asim = dolu > toplam;
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
       <div
-        className={`h-full rounded-full ${asim ? "bg-rose-400" : dolu === toplam ? "bg-emerald-400" : "bg-indigo-400"}`}
+        className={`h-full rounded-full ${asim ? "bg-cam-mercan" : dolu === toplam ? "bg-cam-yesil" : "bg-cam-mavi"}`}
         style={{ width: `${oran * 100}%` }}
       />
     </div>
