@@ -1,47 +1,39 @@
-# CLAUDE.md
+# Progmatik (`progmatik/`)
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Web tabanlı ders programı planlayıcı (aSc Timetables alternatifi). Google OR-Tools CP-SAT çözücüsü ile kısıt bazlı ders dağıtımı yapar; üretilen program Farabi sisteminin resmi ders programı çıktısını oluşturur.
 
-# Progmatik
+- Servis: `progmatik.service` (systemd, port 8060, `progmatik/` dizini)
+- Framework: **FastAPI** + React 19 / TypeScript / Tailwind 4 (`frontend/dist`, Vite) + Jinja2 (giriş)
+- Veritabanı: SQLite WAL (`veri/progmatik.db`)
+- Kimlik Doğrulama: Tek yönetici şifresi (`config/gizli.json`, `auth.py`)
 
-Web tabanlı ders programı planlayıcı (aSc Timetables yerine). Girdiler adım adım arayüzden girilir: 1 ders,
-2 derslik, 3 öğretmen (gün/saat kapatma), 4 günlük ders sayısı, 5 sınıfta okutulan dersler, 6 öğretmenlere dağıtım; program OR-Tools CP-SAT ile üretilir; yayındaki çözüm Farabi'nin
-ders programı girdisidir. Bağımsız yazılım: kendi özel deposu (`atakanunver/progmatik`), venv'i, SQLite'ı ve
-systemd servisi. Farabi ana deposunda `.gitignore`'da.
+## Komutlar
+```bash
+venv/bin/uvicorn app:app --reload --port 8060              # yerel backend geliştirme
+venv/bin/python -m pytest tests -q                         # Python testleri
+venv/bin/python -m pytest tests/test_model.py -q          # çözücü model testleri
+cd frontend && npm test                                   # React / TS düzenleyici mantık testleri
+cd frontend && npm run typecheck                          # TypeScript tip denetimi
+cd frontend && npm run build                              # arayüzü derleme -> frontend/dist
+sudo systemctl restart progmatik                          # servisi yeniden başlatma
+journalctl -u progmatik.service -f                        # canlı servis logları
+```
 
-- Servis `progmatik.service`, port **8060**, tek yönetici şifresi (`config/gizli.json`, `venv/bin/python auth.py`).
-- Veri `veri/progmatik.db` (gitignore'lu). Okul verisine YAZMAZ; `okul_ana` yalnız `ice_aktar.py`'de salt-okunur okunur.
-- Test: `venv/bin/python -m pytest tests -q`; tek test `venv/bin/python -m pytest tests/test_model.py::test_adi -q`
-  (model testleri `conftest.py::kucuk_veri` ile 2 sınıflık veri kurar); düzenleyici kuralları `cd frontend && npm test`, tip denetimi `npm run typecheck`. Lint: `../.venv-tools/bin/ruff check . --exclude venv`.
-- Kurulum: `uv venv venv --python 3.14` + `VIRTUAL_ENV=$PWD/venv uv pip install --native-tls -r requirements.txt -r requirements-dev.txt`.
-- Arayüz: `frontend/` React 19 + TypeScript + Tailwind 4 + Framer Motion (Vite). Derleme sunucuda:
-  `cd frontend && npm ci && npm run build` → `frontend/dist` (gitignore'lu), FastAPI `/app` altından sunar. Yollar
-  `app.py::REACT_YOLLARI` ile `frontend/src/App.tsx` aynı olmalı; veri `/api/veri` (tek istek) + `/api/kayit/<tablo>`.
-  Geliştirme: `npm run dev` (Vite `/api`'yi 8060'a vekiller; oturum çerezi gerekir). v2 adresleri `app.py::ESKI_YOLLAR` ile yönlenir.
-  Jinja yalnız giriş sayfası (`templates/giris.html` + `static/stil.css`). PDF = rapor sayfasından tarayıcı yazdırma. Arayüz değişince build + `sudo systemctl restart progmatik`.
-
-## Modüller
-| Dosya | Görev |
+## Önemli Dosyalar ve Sorumlulukları
+| Dosya / Dizin | Sorumluluk |
 |---|---|
-| `db.py` | Şema, CRUD (`ALANLAR` beyaz listesi), `veri()` = çözücü girdisi, çözüm kayıtları. v3 öncesi DB açılışta `veri/yedek/`'e yedeklenip göç eder |
-| `model.py` | CP-SAT: kart başlangıç değişkenleri `x[a,k,g,b]`; kesin: kart bir kez, sınıf boşluksuz (1. saatten başlar), öğretmen çakışmaz, ortak derslikte aynı saatte ≤ kapasite, gün başına ders sayısı (`gunluk_saat`), ideal dağılım (atama başına gün başına ≤ ⌈kart/gün⌉), ✗ hücre yasak. Amaç: 1000×(? hücreye düşen ders) + 100×boş saat sınırı aşımı + toplam öğretmen boş saati |
-| `dogrula.py` | Çözücüden bağımsız denetçi; model cezası testlerde bununla karşılaştırılır |
-| `kontrol.py` | Planlama öncesi kontrol (hata varsa üretim başlamaz; öğretmeni atanmamış sınıf dersi hatadır) |
-| `uretim.py` | Arka plan iş parçacığında tek üretim; ilerleme `/api/uret/durum` |
-| `ice_aktar.py` | Tek seferlik: `okul_ana.ders_programi` + `tahtayoklama/dashboard/config/ogretmenler.json` → DB; mevcut program "aSc (içe aktarılan)" çözümü olur. Dolu DB'de `--sifirla` ister |
-| `cikti.py` | Çözüm anlık görüntüsü (`sonuc`, adlarla, derslik dahil) ve Farabi dosyaları |
-| `duzenle.py` + `frontend/src/duzenleyici/mantik.ts` | Elle düzenleyici: yerleşim ↔ kart; bırakma/takas kuralları istemcide, kayıtta `dogrula` |
+| `app.py` | FastAPI giriş noktası, API rotaları (`/api/veri`, `/api/kayit/*`, `/api/uret/*`), React SPA sunumu (`/app`) |
+| `model.py` | OR-Tools CP-SAT kısıt programlama modeli (öğretmen çakışmaları, boş saat cezaları, ortak derslik kapasitesi) |
+| `dogrula.py` | Üretilen ders programının kural ihlallerini çözücüden bağımsız denetleyen motor |
+| `kontrol.py` | Planlama öncesi veri tutarlılığı denetimi (ataması yapılmamış dersleri engelleme) |
+| `uretim.py` | Arka plan iş parçacığında asenkron plan üretimi ve ilerleme takibi |
+| `cikti.py` | Çözüm anlık görüntüsü ve Farabi formatında `ders_programi.json` ile `ogretmenler.json` üretimi |
+| `ice_aktar.py` | `okul_ana` veritabanından mevcut ders programını sisteme aktarma |
+| `duzenle.py` | İnteraktif program düzenleme ve kart taşıma kuralları |
+| `frontend/` | React 19 + TypeScript + Tailwind 4 tabanlı interaktif sürükle-bırak ders programı arayüzü |
 
-## Kurallar
-- Çözüm `sonuc` alanı adlarla yazılmış anlık görüntüdür; girdiler değişse de eski çözümler bozulmaz. Yayın tek çözüm.
-- Çıktılar Farabi biçimiyle birebir: `ders_programi.json` (`tahtayoklama/data/`) ve `ogretmenler.json`
-  (`dashboard/config/`). aSc çözümünden üretilen dosya mevcut Farabi dosyalarıyla eşit (2026-11-14 doğrulandı).
-  Farabi'ye kopyalama şimdilik elle; kalıcı bağ ileride `okul_ana.ders_programi`'ye (öğretmen dahil) yazmak.
-- Atama (= sınıf dersi) anahtarı (sınıf, ders, öğretmen): aynı ders iki öğretmene bölünebilir (11-B/12-B TDE 5+5).
-  `ogretmen_id` boş olabilir (adım 5'te girilir, 6'da dağıtılır).
-- Derslik yalnız ortak mekânlar içindir (lab, spor salonu; `kapasite` = aynı anda kaç sınıf); sınıfın kendi dersliği tanımlanmaz.
-- Kart 1-3 saat; çift dersin öğle arasını (5-6) aşması serbest (aSc programında 26 örnek var).
-- CDN yok (okul ağı SSL denetimi): her şey derlenip yerelden sunulur; yeni npm paketi onay ister. Öğretmen adı/program
-  verisi public depolara girmez.
-- Kapsam dışı (henüz): derslik müsaitlik saatleri, sınıf başına farklı günlük saat, birleştirilmiş sınıf/grup, kart kilidi,
-  aSc XML içe aktarma, Excel, sunucuda PDF.
+## Çıktılar ve Entegrasyon
+Progmatik tarafından onaylanan ders programı çıktısı Farabi dosya formatıyla birebir uyumludur:
+- `tahtayoklama/data/ders_programi.json`
+- `tahtayoklama/dashboard/config/ogretmenler.json`
+Okul yerel ağında CDN engelleri nedeniyle tüm JavaScript bağımlılıkları `frontend/dist` içinde derlenmiş olarak yerelden sunulur.
