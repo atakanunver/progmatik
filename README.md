@@ -16,6 +16,17 @@ Progmatik; ortaöğretim kurumları için haftalık ders dağıtımını matemat
 
 > **Progmatik:** Modern web-based automated high school timetable planner powered by the Google OR-Tools CP-SAT constraint programming solver. Features an interactive React 19 drag-and-drop editor, independent validation engine, and direct export for the Farabi smart board ecosystem.
 
+
+## Ekran Görüntüleri
+
+> **Screenshots:** All screens use fictional demo data only (made-up school, teachers and classes).
+
+| | |
+|---|---|
+| ![Özet](docs/ekranlar/1-ozet.png)<br>**Özet panosu** · Overview dashboard | ![Sınıf programı](docs/ekranlar/2-sinif-programi.png)<br>**Sınıf haftalık programı** · Class timetable (drag & drop) |
+| ![Öğretmen programları](docs/ekranlar/3-ogretmen-programi.png)<br>**Öğretmen programları** · Teacher timetables | ![Kısıtlar](docs/ekranlar/4-kisitlar.png)<br>**Öğretmen kısıtları** · Teacher availability constraints |
+| ![Mobil](docs/ekranlar/5-mobil.png)<br>**Mobil görünüm** · Mobile view | |
+
 ---
 
 ## Öne Çıkan Yetenekler
